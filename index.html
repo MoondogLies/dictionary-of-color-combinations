@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Le 348 combinazioni di colori di Sanzo Wada: scegli un colore, vedi le palette che lo contengono con tutti i codici e calcola le proporzioni d'uso.">
+<title>Haishoku · Combinazioni di colori</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: indice dei 159 colori a sinistra come un campionario; scheda del colore e sue combinazioni a destra, fissa durante lo scorrimento. */
+:root{
+  --paper:#f3f2ee; --sheet:#fbfaf7; --ink:#1d2027; --muted:#6a6c72; --rule:#d9d7d0;
+  --accent:#233a6e; /* 紺 */ --accent-ink:#ffffff; --hi:#e5e3dc; --ok:#2f7d4f; --warn:#c27a12;
+  --f-display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:4px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#16171b; --sheet:#1e2025; --ink:#ebe9e4; --muted:#9a9ca3; --rule:#33353c;
+  --accent:#9db3ea; --accent-ink:#121522; --hi:#2a2d34; --ok:#6cc391; --warn:#e9b25a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#16171b; --sheet:#1e2025; --ink:#ebe9e4; --muted:#9a9ca3; --rule:#33353c;
+  --accent:#9db3ea; --accent-ink:#121522; --hi:#2a2d34; --ok:#6cc391; --warn:#e9b25a; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto}
+
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;padding-block:28px 20px;border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:2.1rem;letter-spacing:.08em;margin:0;line-height:1}
+.brand p{margin:0;color:var(--muted);font-size:.9rem}
+.brand p b{color:var(--ink);font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.field{display:flex;align-items:center;gap:8px;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:0 10px;height:40px}
+.field input[type=search],.field input[type=text]{border:0;background:transparent;outline:0;height:100%;min-width:0}
+.field input[type=search]{width:220px}
+.field input[type=text]{width:84px;font-family:var(--f-mono);font-size:.85rem}
+.field input[type=color]{width:26px;height:26px;border:0;padding:0;background:none;cursor:pointer}
+.field label{font-size:.75rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.btn{height:40px;padding:0 14px;border:1px solid var(--rule);background:var(--sheet);border-radius:var(--r);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+nav.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--rule)}
+nav.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:500}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;margin-top:24px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Indice */
+.family{margin-bottom:22px}
+.family h2{display:flex;align-items:baseline;gap:10px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500;margin:0 0 8px}
+.family h2 span.jp{font-family:var(--f-display);letter-spacing:.1em;text-transform:none;font-size:.95rem;color:var(--ink)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+.chip{aspect-ratio:1;border:0;border-radius:2px;cursor:pointer;position:relative;padding:0;max-width:100%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.chip:hover{transform:scale(1.08);z-index:1;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.chip[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;z-index:2}
+.chip.dim{opacity:.15}
+.chip .n{position:absolute;inset:auto 0 2px 0;font-size:.6rem;font-family:var(--f-mono);text-align:center;opacity:0}
+.chip:hover .n,.chip[aria-pressed=true] .n{opacity:.85}
+.nearest{font-size:.85rem;color:var(--muted);margin:0 0 14px;min-height:1.3em}
+
+/* Scheda */
+.detail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:900px){.detail{position:static}}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:22px 22px 18px;min-height:170px;gap:12px}
+.hero .names{min-width:0}
+.hero .jp{font-family:var(--f-display);font-size:2.4rem;line-height:1.1;letter-spacing:.06em;margin:0}
+.hero .kana{font-size:.85rem;opacity:.8;letter-spacing:.1em}
+.hero .en{font-size:1.05rem;font-weight:500;margin-top:4px}
+.hero .idx{font-family:var(--f-mono);font-size:.8rem;opacity:.75;text-align:right}
+.codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--rule)}
+@media (max-width:520px){.codes{grid-template-columns:minmax(0,1fr)}}
+.code{display:flex;align-items:center;gap:10px;padding:9px 14px 9px 18px;border-bottom:1px solid var(--rule);min-width:0}
+.code:nth-child(odd){border-right:1px solid var(--rule)}
+@media (max-width:520px){.code:nth-child(odd){border-right:0}}
+.code dt{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);width:44px;flex:none}
+.code dd{margin:0;font-family:var(--f-mono);font-size:.84rem;flex:1;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.copy{border:1px solid transparent;background:none;cursor:pointer;color:var(--muted);border-radius:var(--r);padding:3px 6px;font-size:.72rem;flex:none}
+.copy:hover{border-color:var(--rule);color:var(--ink)}
+.copy.ok{color:var(--accent)}
+.contrast{display:flex;gap:16px;flex-wrap:wrap;padding:10px 18px;font-size:.8rem;color:var(--muted)}
+.contrast b{font-family:var(--f-mono);color:var(--ink);font-weight:500}
+.pill{display:inline-block;font-size:.66rem;letter-spacing:.06em;padding:1px 6px;border-radius:99px;border:1px solid var(--rule);margin-left:4px;color:var(--ink)}
+
+.combos-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 12px}
+.combos-head h3{margin:0;font-size:1rem;font-weight:500}
+.combos-head h3 small{color:var(--muted);font-weight:400}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;background:var(--sheet)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;font-size:.85rem;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.fmt{height:32px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);padding:0 8px;font-size:.85rem}
+
+.combos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.combo{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.combo .strip{display:flex;height:96px}
+.combo .sw{flex:1;border:0;padding:6px;cursor:pointer;display:flex;align-items:flex-end;justify-content:flex-start;font-family:var(--f-mono);font-size:.66rem;min-width:0;position:relative}
+.combo .sw span{opacity:0;transition:opacity .12s}
+.combo .strip:hover .sw span{opacity:.9}
+.combo .sw.me::after{content:"";position:absolute;top:7px;left:7px;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.85}
+.combo .meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 8px 12px}
+.combo .num{font-family:var(--f-mono);font-size:.82rem;font-variant-numeric:tabular-nums}
+.combo .num small{color:var(--muted);margin-left:6px;font-family:var(--f-body)}
+.combo .names{padding:0 12px 10px;font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:1px}
+.combo .names a{color:inherit;text-decoration:none;cursor:pointer;display:flex;gap:8px;align-items:center;min-width:0}
+.combo .names a:hover{color:var(--ink)}
+.combo .names i{width:9px;height:9px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.combo .names code{font-family:var(--f-mono);font-size:.72rem;margin-left:auto;color:var(--ink)}
+.combo.focus{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Vista combinazioni */
+.allbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:24px 0 14px}
+.allbar p{margin:0;color:var(--muted);font-size:.88rem}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:var(--r);font-size:.85rem;opacity:0;transition:.2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--rule);color:var(--muted);font-size:.8rem;max-width:75ch}
+/* Proporzioni */
+.combo .meta{flex-wrap:wrap}
+.acts{display:flex;gap:4px;align-items:center}
+.prop-btn{border:1px solid var(--accent);color:var(--accent);background:none;border-radius:var(--r);padding:3px 8px;font-size:.72rem;cursor:pointer}
+.prop-btn:hover{background:var(--accent);color:var(--accent-ink)}
+body.lock{overflow:hidden}
+.pov{position:fixed;inset:0;z-index:30;background:rgba(10,12,18,.55);overflow-y:auto;display:flex;justify-content:center;align-items:flex-start;
+  padding:calc(24px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.pbox{background:var(--sheet);color:var(--ink);border-radius:8px;width:100%;max-width:900px;padding:20px 22px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.phead h2{margin:0;font-size:1.25rem;font-weight:500}
+.phead h2 small{font-family:var(--f-mono);font-size:.85rem;color:var(--muted);font-weight:400;margin-left:6px}
+.prules{display:flex;flex-wrap:wrap;gap:6px}
+.prules button{border:1px solid var(--rule);background:var(--paper);border-radius:var(--r);padding:7px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:1px}
+.prules button small{font-size:.7rem;color:var(--muted)}
+.prules button[aria-checked=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.prules button[aria-checked=true] small{color:inherit;opacity:.75}
+.pnote{margin:0;color:var(--muted);font-size:.86rem;max-width:75ch}
+.pbar{display:flex;height:48px;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.pbar div{display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:.85rem;font-weight:500;min-width:0;overflow:hidden;transition:flex-basis .25s}
+.pprev-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pbox h3{margin:0;font-size:.95rem;font-weight:500}
+.pbox h3 small{color:var(--muted);font-weight:400;font-size:.8rem;margin-left:4px}
+.psec{padding-top:4px}
+.pgray{font-size:.85rem;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.pprev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.pprev{grid-template-columns:minmax(0,1fr)}}
+.pprev figure{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pprev svg{width:100%;height:auto;display:block;border-radius:4px;max-width:100%}
+.pprev.gray svg{filter:grayscale(1)}
+.pprev figcaption{font-size:.78rem;color:var(--muted)}
+.proles{display:flex;flex-direction:column;border-top:1px solid var(--rule)}
+.prole{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.prole .sw{width:40px;height:40px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.prole .info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.prole .role{font-weight:500}
+.prole .role small{color:var(--muted);font-weight:400;margin-left:6px}
+.prole .id{font-size:.8rem;color:var(--muted);font-family:var(--f-mono);overflow-wrap:anywhere}
+.prole .use{font-size:.8rem;color:var(--muted)}
+.prole .use b{color:var(--ink);font-weight:500}
+.prole .pct{font-family:var(--f-mono);font-size:1.35rem;font-variant-numeric:tabular-nums;text-align:right;min-width:3.2em}
+.prole .up{border:1px solid var(--rule);background:none;border-radius:var(--r);cursor:pointer;width:32px;height:32px;color:var(--muted)}
+.prole .up:hover:not(:disabled){border-color:var(--ink);color:var(--ink)}
+.prole .up:disabled{opacity:.3;cursor:default}
+@media (max-width:520px){.prole{grid-template-columns:32px minmax(0,1fr) auto}.prole .sw{width:32px;height:32px}.prole .up{grid-column:3;grid-row:2;justify-self:end}}
+.pchecks{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:.86rem}
+.pchecks li{display:flex;gap:8px;align-items:baseline}
+.pchecks li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok);transform:translateY(-1px)}
+.pchecks li.warn::before{background:var(--warn)}
+.pfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.pfoot .fmt{height:40px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.chip:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>配色事典</h1>
+      <p><b>A Dictionary of Color Combinations</b> · Sanzo Wada · 159 colori, 348 combinazioni</p>
+    </div>
+    <div class="tools">
+      <div class="field"><label for="q">Cerca</label><input id="q" type="search" placeholder="nome, 和名, hex, n° combinazione" autocomplete="off"></div>
+      <div class="field"><label for="pick">Più vicino a</label><input id="pick" type="color" value="#2f6b8a"><input id="pickhex" type="text" value="#2f6b8a" maxlength="7" aria-label="Hex da cercare"></div>
+      <button class="btn" id="rnd" type="button">Colore a caso</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-colori" aria-selected="true" type="button">Per colore</button>
+    <button role="tab" id="tab-tutte" aria-selected="false" type="button">Tutte le combinazioni</button>
+  </nav>
+
+  <section id="view-colori">
+    <div class="layout">
+      <div>
+        <p class="nearest" id="nearest"></p>
+        <div id="index"></div>
+      </div>
+      <div class="detail" id="detail"></div>
+    </div>
+  </section>
+
+  <section id="view-tutte" hidden>
+    <div class="allbar">
+      <p id="allcount"></p>
+      <div class="tools">
+        <div class="seg" id="allseg"></div>
+        <select class="fmt" id="fmt2" aria-label="Formato da copiare"></select>
+        <select class="fmt" id="rulesel2" aria-label="Regola delle percentuali copiate"></select>
+      </div>
+    </div>
+    <div class="combos" id="allcombos"></div>
+  </section>
+
+  <footer>Dati: indice del volume Seigensha (2010), tratto da <i>Haishoku Sōkan</i> di Sanzo Wada (1933–34). Il CMYK è quello stampato nel libro. HEX, RGB, HSL, HSB e Lab sono conversioni approssimate per lo schermo: per la stampa conviene partire dal CMYK.</footer>
+</div>
+<div class="pov" id="pov" hidden>
+  <div class="pbox" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+    <div class="phead">
+      <h2 id="ptitle">Proporzioni</h2>
+      <button class="btn" id="pclose" type="button" aria-label="Chiudi">Chiudi</button>
+    </div>
+    <div class="prules" id="prules" role="radiogroup" aria-label="Regola di distribuzione"></div>
+    <p class="pnote" id="pnote"></p>
+    <div class="pbar" id="pbar"></div>
+    <div class="pprev-head">
+      <h3>Anteprime <small>aree in scala con le percentuali</small></h3>
+      <label class="pgray"><input type="checkbox" id="pgray"> Scala di grigi</label>
+    </div>
+    <div class="pprev" id="pprev"></div>
+    <h3 class="psec">Ruoli</h3>
+    <div class="proles" id="proles"></div>
+    <h3 class="psec">Controlli</h3>
+    <ul class="pchecks" id="pchecks"></ul>
+    <div class="pfoot"><select class="fmt" id="pfmt" aria-label="Formato da copiare"></select><button class="btn primary" id="pcopy" type="button">Copia proporzioni e codici</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const RAW = [["Hermosa Pink","鴇色","ときいろ","rosso","#f9c1ce",[0,30,6,0],[176,227,273]],["Corinthian Pink","肉色","にくいろ","rosso","#f8b6ba",[0,35,15,0],[27,43,87,97,128,169,174,206,246,254,264,342]],["Cameo Pink","一斤染","いっこんぞめ","rosso","#e0b3b6",[10,32,19,0],[101,105,116,120,165,231]],["Fawn","桜鼠","さくらねずみ","rosso","#d1b0a7",[18,31,30,0],[18,125,308]],["Light Brown Drab","梅鼠","うめねず","rosso","#b59392",[8,30,20,25],[35,68,185,191,223,239,244,268,285,321]],["Coral Red","珊瑚珠色","さんごじゅいろ","rosso","#f58e84",[0,55,40,0],[92,123,320,332]],["Fresh Color","柿色","かきいろ","rosso","#f6917e",[0,53,45,0],[240]],["Grenadine Pink","洗朱","あらいしゅ","rosso","#f48067",[0,62,58,0],[6,21,112,166,193,201,230,300,315,341]],["Eosine Pink","浅紅","うすくれない","rosso","#f37f94",[0,63,23,0],[34,59,90,108,134,153,197,242,248,276,287,314,327,336]],["Spinel Red","紅梅色","こうばいいろ","rosso","#f27291",[0,70,21,0],[14,147,165,184,195,224,277]],["Old Rose","長春色","ちょうしゅんいろ","rosso","#d46d7a",[15,70,40,0],[55,162,260,265]],["Eugenia Red | A","緋褪色","ひざめいろ","rosso","#e2625e",[7,76,60,0],[284]],["Eugenia Red | B","浅緋","うすひ","rosso","#da525d",[0,80,50,10],[17,77,252,262,270,280,282,325]],["Raw Sienna","檜皮色","ひわだいろ","rosso","#bb7125",[18,58,100,12],[3,13,33,70,86,130,131,182,243,247,252,255,268,269,279,293,298,319,327]],["Vinaceous Tawny","柿渋色","かきしぶいろ","rosso","#c56127",[17,72,100,6],[40,85,244]],["Jasper Red","紅柿色","べにかきいろ","rosso","#eb5324",[2,83,100,0],[155,194,216,219]],["Spectrum Red","赤色","あかいろ","rosso","#e31f26",[5,100,100,0],[257,266,301,322]],["Red Orange","朱色","しゅいろ","rosso","#dd4027",[9,90,100,0],[31,164,179,241,264]],["Etruscan Red","雀茶","すずめちゃ","rosso","#c55347",[16,80,74,6],[25,47,97,137,152,185,275]],["Burnt Sienna","栗梅","くりうめ","rosso","#ae5224",[22,76,100,15],[198,242,263,285,286,297,312,333,343]],["Ochre Red","小豆茶","あずきちゃ","rosso","#ab544d",[18,73,63,20],[199,283]],["Scarlet","紅","くれない","rosso","#cb2f43",[10,95,72,7],[136,308,332]],["Carmine","臙脂色","えんじいろ","rosso","#cc1236",[0,100,75,16],[39,117,122,154,225,232,307,313]],["Indian Lake","浅蘇芳","うすすおう","rosso","#c53c69",[12,89,35,9],[299,331]],["Rosolanc Purple","牡丹色","ぼたんいろ","rosso","#b73f74",[30,90,33,0],[48,144,170,204,277,346]],["Pomegranite Purple","苺色","いちごいろ","rosso","#b71f57",[23,100,50,6],[220,271]],["Hydrangea Red","小豆色","あずきいろ","rosso","#a94151",[38,90,70,0],[142]],["Brick Red","柿色","かきいろ","rosso","#a84222",[22,84,100,18],[37,108,246,322,328]],["Carmine Red","紅色","べにいろ","rosso","#a62c37",[25,95,80,16],[35,51,104,130,181,200,221,228,233,237,245,338]],["Pompeian Red","紅樺色","べにかばいろ","rosso","#ab2439",[18,97,74,19],[30,71,120,212,311,324]],["Red","茜色","あかねいろ","rosso","#a72144",[30,100,70,10],[251,261]],["Brown","鳶茶色","とびちゃいろ","rosso","#7c4226",[35,74,90,35],[110,121,145,161]],["Hay's Russet","鳶色","とびいろ","rosso","#793327",[37,85,87,35],[58,82,95,152,186,231,249,304,314,336,345]],["Vandyke Red","紅海老茶","べにえびちゃ","rosso","#82241f",[32,95,95,33],[16,133,147,316,335]],["Pansy Purple","蘇芳色","すおういろ","rosso","#7d133a",[34,100,60,34],[157,273]],["Pale Burnt Lake","海老茶色","えびちゃいろ","rosso","#802626",[25,90,80,40],[124,171,177,205,217,258,269,283]],["Violet Red","京紫","きょうむらさき","rosso","#642d5e",[75,100,50,5],[9]],["Vistoris Lake","栗皮色","くりかわいろ","rosso","#6d4145",[40,71,55,40],[63,91,165,226,290,337]],["Sulpher Yellow","蒸栗色","むしくりいろ","giallo","#f5ecc2",[4,4,28,0],[52,72,80,104,132,135,151,208,246,254,270,294,296,310,315,320,321,326]],["Pale Lemon Yellow","淡卵色","うすたまごいろ","giallo","#ffefae",[0,4,38,0],[3,31,60,76,99,109,111,169,185,195,203,228,241,261,272,281,290,292,336]],["Naples Yellow","淡黄蘗","うすきはだ","giallo","#fbe6a0",[2,7,44,0],[14,115,166,193,303,325]],["Ivory Buff","白茶","しらちゃ","giallo","#ebd3a2",[8,15,40,0],[11,50,94,102,126,178,184,190,209,214,235,243,262,266,301,343]],["Seashell Pink","肌色","はだいろ","giallo","#fdd4bd",[0,19,23,0],[45,84,88,113,150,176,194,276,334]],["Light Pinkish Cinnamon","淡香色","うすこういろ","giallo","#fcc79b",[0,25,40,0],[317]],["Pinkish Cinnamon","砥粉色","とのこいろ","giallo","#eeb480",[5,32,53,0],[78,161,175,232,258,263,292,305,310]],["Cinnamon Buff","玉蜀黍色","とうもろこしいろ","giallo","#fdc57e",[0,25,57,0],[23,127,137,180,210,234,246,323,344]],["Cream Yellow","卵色","たまごいろ","giallo","#fdbf68",[0,28,68,0],[122,192,215,226,267,278,294,295,300,302,304,311,329,342]],["Golden Yellow","金茶","きんちゃ","giallo","#f3a257",[2,42,74,0],[26,81,132,138,140,179,206,229,309,315]],["Vinaceous Cinnamon","香色","こういろ","giallo","#eea78c",[4,40,42,0],[203,205,213,256,260,279,299]],["Ochraceous Salmon","款冬色","ふきいろ","giallo","#d8a37b",[15,38,55,0],[32,71,121,186,217,220,223,238,296,339]],["Isabella Color","落葉色","おちばいろ","giallo","#c5a56e",[15,28,60,10],[4,12,241,292]],["Maple","幹色","みきいろ","giallo","#c59f6b",[5,26,56,20],[282]],["Olive Buff","桑色白茶","くわいろしらちゃ","giallo","#c1c494",[16,6,42,12],[83,175,200,330,348]],["Ecru","灰汁色","あくいろ","giallo","#c2ae93",[20,25,40,6],[167,249,275,279,292,302,317,327]],["Yellow","黄色","きいろ","giallo","#fff200",[0,0,100,0],[22,62,68,154,240,251,295,313]],["Lemon Yellow","金糸雀色","かなりやいろ","giallo","#f8ed43",[5,0,85,0],[45,123,138,158,168,173,189,210,253,259,289,298,306,317,333]],["Apricot Yellow","鬱金色","うこんいろ","giallo","#ffdd00",[0,10,100,0],[107,129,163,198,213,247,265,284,305,319]],["Pyrite Yellow","淡青朽葉","うすあおくちば","giallo","#cab356",[23,25,80,0],[239,250,255,287]],["Olive Ocher","油色","あぶらいろ","giallo","#d6b43e",[18,26,90,0],[66,148,149,156,157,249,278]],["Yellow Ocher","山吹茶","やまぶきちゃ","giallo","#e2b540",[12,28,88,0],[42,96,118,124,126,191,222,325]],["Orange Yellow","山吹色","やまぶきいろ","giallo","#fcb315",[0,33,100,0],[114,148,153,164,170,257,286,338]],["Yellow Orange","柑子色","こうじいろ","giallo","#f99d1b",[0,45,100,0],[2,53,89,151,171,209,222,235,267,288,297,312,319,335]],["Apricot Orange","深支子","こきくちなし","giallo","#f68c50",[0,55,75,0],[211,253,309,328]],["Orange","橙色","とうしょく","giallo","#f37420",[0,68,100,0],[7,46,141,144,149,256,272]],["Peach Red","杏色","あんずいろ","giallo","#f15a30",[0,80,90,0],[115,250,274,285,298,303,326,340]],["English Red","蒲色","かばいろ","giallo","#d96629",[13,73,100,0],[1,131,190,308,339]],["Cinnamon Rufous","代赭色","たいしゃいろ","giallo","#c27544",[20,60,82,5],[8,10,103,158,172,204,206]],["Orange Rufous","飴色","あめいろ","giallo","#c16b27",[18,65,100,8],[91,102,222]],["Sulphine Yellow","黄蘗色","きはだいろ","giallo","#c19f2c",[24,32,100,4],[36,65,142,160,252]],["Khaki","黄茶","きちゃ","giallo","#bc892b",[24,45,100,6],[129,146,159,236,248]],["Citron Yellow","菜種油色","なたねゆいろ","giallo","#b2b73e",[35,17,95,0],[40,87,145,150,153,196,305,323]],["Citrine","青朽葉","あおくちば","giallo","#b09f36",[36,32,100,0],[59,93,132,133,262]],["Buffy Citrine","黄海松茶","きみるちゃ","giallo","#96874d",[42,40,82,8],[100,177,233]],["Dark Citrine","路考茶","ろこうちゃ","giallo","#8b835b",[38,34,67,20],[10,41,274,304]],["Light Grayish Olive","利久茶","りきゅうちゃ","giallo","#848061",[43,36,62,19],[107,184]],["Krongbergs Green","鶯色","うぐいすいろ","giallo","#84875e",[48,35,70,12],[29]],["Olive","橄欖色","おりーぶ","giallo","#837e31",[48,38,100,15],[96,201,254,258,277,310,334]],["Orange Citrine","銀煤竹","ぎんすすたけ","giallo","#986f2d",[28,48,92,24],[212,342]],["Sudan Brown","丁字茶","ちょうじちゃ","giallo","#a36752",[25,60,65,19],[207,214,273]],["Olive Green","海松茶","みるちゃ","giallo","#6b7140",[56,40,85,22],[66,243,270,297]],["Light Brownish Olive","鶯茶","うぐいすちゃ","giallo","#806e4b",[42,46,73,24],[199,318]],["Deep Grayish Olive","生壁色","なまかべいろ","giallo","#635a3a",[50,48,78,37],[146,343]],["Pale Raw Umber","媚茶色","こびちゃいろ","giallo","#71502f",[46,63,87,32],[26,73,160,234,296]],["Sepia","憲法色","けんぼういろ","giallo","#644b1e",[48,60,100,40],[24,288]],["Madder Brown","赤白橡","あかしろつるばみ","giallo","#762c19",[36,88,100,38],[28,79,98,173,237,275,323]],["Mars Brown Tobacco","煙草色","たばこいろ","giallo","#653514",[39,76,100,47],[19]],["Vandyke Brown","焦茶色","こげちゃいろ","giallo","#4b3317",[56,71,97,52],[110,113,118,182,192,328]],["Turquoise Green","白緑","びゃくろく","verde","#b5decc",[29,0,24,0],[36,74,147,163,173,202,223,230,263,272,285,293,300,305,317,346]],["Glaucous Green","裏葉色","うらはいろ","verde","#b4cdc2",[30,9,24,0],[7,150,171,207,239,260]],["Dark Greenish Glaucous","若苗色","わかなえいろ","verde","#b7c2a9",[30,15,36,0],[264,311]],["Yellow Green","若草色","わかくさいろ","verde","#afd472",[35,0,72,0],[111,141,276,326,334]],["Light Green Yellow","鶸色","ひわいろ","verde","#c7d14f",[26,5,85,0],[61,289,291,311,346]],["Night Green","鶸萌木","ひわもえぎ","verde","#87c540",[52,0,100,0],[19,32,158,326]],["Olive Yellow","苔色","こけいろ","verde","#a6a159",[40,30,80,0],[124,211,265,347]],["Artemesia Green","千草鼠","ちぐさねずみ","verde","#709390",[57,28,39,8],[293,312]],["Andover Green","山鳩色","やまばといろ","verde","#6d7e77",[60,40,50,10],[244,346]],["Rainette Green","松葉色","まつばいろ","verde","#8fa071",[42,20,62,10],[73,162,188,266,301]],["Chromium Green","老緑","おいみどり","verde","#719470",[50,16,58,20],[105,200,219,283]],["Pistachio Green","木賊色","とくさいろ","verde","#648f7b",[64,29,56,6],[127,137]],["Sea Green","若竹色","わかたけいろ","verde","#00b49b",[80,0,51,0],[17,21,58,86,133,250,260,284,291,340,347]],["Benzol Green","青竹色","あおたけいろ","verde","#00978d",[100,15,55,0],[15,54,92,122,155,247,266,267,281,304,306]],["Light Porcelain Green","老竹色","おいたけいろ","verde","#00908a",[86,22,50,3],[44,193,328]],["Green","緑色","みどりいろ","verde","#489b6e",[75,21,73,0],[198,216,293]],["Dull Viridian Green","草色","くさいろ","verde","#009465",[90,20,80,0],[136,256,306,316]],["Oil Green","麹塵","きくじん","verde","#819238",[53,28,100,8],[245,299,320]],["Diamine Green","常磐色","ときわいろ","verde","#1a7444",[87,32,91,18],[38,146,217,242,251,313]],["Cossack Green","萌木色","もえぎいろ","verde","#437742",[76,32,91,18],[5,135,262,270,278,294,319,341,348]],["Lincoln Green","海松色","みるいろ","verde","#555832",[60,48,86,37],[70,121,203,210,280,290]],["Blackish Olive","藍海松茶","あいみるちゃ","verde","#42533e",[56,32,63,55],[109,318,336]],["Deep Slate Olive","千歳茶","せんさいちゃ","verde","#253122",[76,60,80,62],[189,229,268,303,310,321,332,341,342,348]],["Nile Blue","水色","みずいろ","blu","#bce4e5",[25,0,10,0],[25,250,268,302,306,330,345]],["Pale King's Blue","瓶覗","かめのぞき","blu","#a7d4e4",[33,4,7,0],[16,49,72,75,167,196,213,234,287]],["Light Glaucous Blue","深川鼠","ふかがわねずみ","blu","#a5c8d1",[35,10,14,0],[54,93,119,152,178,204,227,320,339,341]],["Salvia Blue","空色","そらいろ","blu","#97acc8",[41,25,10,0],[29,129,135,139,142,188,209,212,237,272,294,321,330]],["Cobalt Green","青磁色","せいじいろ","blu","#96d1aa",[42,0,42,0],[156,188,201,202,230,271,281,282,290,291,308,333]],["Calamine BLue","淡浅葱","うすあさぎ","blu","#78cdd0",[50,0,20,0],[20,41,65,159,176,255,261,287,291,300]],["Venice Green","水浅葱","みずあさぎ","blu","#62c6bf",[58,0,30,0],[78,128,138,189,283,345]],["Cerulian Blue","花浅葱","はなあさぎ","blu","#0093a5",[84,26,32,0],[1,63,99,125,148,227,240,264]],["Peacock Blue","浅葱色","あさぎいろ","blu","#00939b",[100,19,43,0],[131,286]],["Green Blue","納戸鼠","なんどねずみ","blu","#099197",[82,24,40,3],[12,74,79,178,208,252,259,271,330]],["Olympic Blue","浅縹","うすはなだ","blu","#5a82b3",[69,44,10,0],[44,67,157,194,231,274,324]],["Blue","青色","あおいろ","blu","#006eb8",[95,54,0,0],[49,51,88,143,154,186,191,215,257,267,295,333]],["Antwarp Blue","納戸色","なんどいろ","blu","#007190",[100,40,30,10],[85,106,114,140,163,172,208,244,258,281,299,302,334]],["Helvetia Blue","活色","かついろ","blu","#005b8d",[100,62,19,10],[39,48,161,187,218,259,312,347]],["Dark Medici Blue","藍鼠","あいねずみ","blu","#547076",[70,45,45,15],[160,224,241,249]],["Dusky Green","海松藍","みるあい","blu","#004f46",[100,30,64,50],[94,219,225,278,284,318,332,338]],["Deep Lyons Blue","群青色","ぐんじょういろ","blu","#1c4286",[100,85,15,6],[22,38,101,126,179,199,236,247,314,344]],["Violet Blue","花色","はないろ","blu","#40456a",[85,79,38,16],[75,83,89,98,125,233,286,289,297,309,339]],["Vandar Poel's Blue","縹色","はなだいろ","blu","#064f6e",[100,73,43,10],[5,77,151,167,168,309,343]],["Dark Tyrian Blue","深縹","こきはなだ","blu","#12354e",[90,66,36,50],[2,60,67,119,141,245,279]],["Dull Violet Black","褐色","かちいろ","blu","#1e0e3f",[95,106,38,50],[95,106,145,265,277,289,295,331]],["Deep Indigo","紺色","こんいろ","blu","#051230",[100,92,52,60],[6,28,139,155,182,211,232]],["Deep Slate Green","鉄色","てついろ","blu","#112f2c",[80,50,60,70],[84,149,166,271,318,325]],["Grayish Lavender - A","藤色","ふじいろ","viola","#b5b1d8",[28,28,0,0],[8,15,159,177,218,248,307]],["Grayish Lavender - B","薄色","うすいろ","viola","#c0a9b3",[25,33,20,0],[47,56,174,187,235,327,329,338]],["Laelia Pink","紅藤","べにふじ","viola","#ca92a8",[20,48,18,0],[20,254,280,337]],["Lilac","鳩羽紫","はとばむらさき","viola","#b984af",[28,54,8,0],[143,162,282,347]],["Eupatorium Purple","梅紫","うめむらさき","viola","#bf5892",[25,79,12,0],[215,315,322]],["Light Mauve","浅紫","うすむらさき","viola","#9a72aa",[43,62,5,0],[23,80,128,134,180,274,331]],["Aconite Violet","半色","はしたいろ","viola","#a36aa5",[39,68,5,0],[43,64,90,187,220,257,269,301,307,324,344]],["Dull Blue Violet","藤納戸","ふじなんど","viola","#80719e",[57,60,17,0],[9,100]],["Dark Soft Violet","二藍","ふたあい","viola","#66629c",[70,68,13,0],[64,127,197]],["Blue Violet","桔梗色","ききょういろ","viola","#6450a1",[72,80,0,0],[116,175,196,322,345]],["Purple Drab","浅滅紫","うすけしむらさき","viola","#84565b",[38,65,49,26],[236]],["Deep Violet / Plumbeous","藤鼠","ふじねずみ","viola","#70727c",[61,52,43,7],[183,192,218]],["Veronia Purple","牡丹鼠","ぼたんねずみ","viola","#8c4c62",[42,78,46,15],[13,24,168,183]],["Dark Slate Purple","葡萄色","えびいろ","viola","#704357",[64,85,60,10],[225,248]],["Taupe Brown","濃色","こきいろ","viola","#7a4456",[30,70,35,40],[57,123,174,224,275,280,288]],["Violet Carmine","桑染色","くわぞめいろ","viola","#713b4c",[64,90,70,10],[337]],["Violet","紫色","むらさきいろ","viola","#4f4086",[85,90,18,0],[42,56,130,156,164,181,205,214,226,316,331,335]],["Red Violet","菖蒲色","あやめいろ","viola","#59256a",[76,100,25,15],[4,37,134,136,170,172,183,316]],["Cotinga Purple","杜若色","かきつばたいろ","viola","#501345",[66,100,42,40],[61,181,238,253,307,329,348]],["Dusky Madder Violet","黒紫","こくし","viola","#4e1d4c",[75,100,46,30],[18,50,53,82,103,314]],["White","白色","しろいろ","neutro","#ffffff",[0,0,0,0],[55]],["Neutral Gray","銀鼠","ぎんねず","neutro","#b6bfc1",[29,18,20,0],[34,139,180,195,197,221,228,229,273,303,324,340]],["Mineral Gray","鼠色","ねずみいろ","neutro","#a2b0ad",[33,18,25,7],[11,30]],["Warm Gray","灰色","はいいろ","neutro","#a1a39a",[37,28,36,3],[69,76,81,143,169,238,259,261]],["Slate Color","石板色","せきばんいろ","neutro","#34454c",[85,70,62,30],[27,33,57,140,202,243,245,251,253,263,296,329,335]],["Black","黒色","くろいろ","neutro","#111314",[20,10,15,100],[46,52,62,69,112,117,144,190,207,216,221,242,255,256,269,276,288,298,313,323,337,340,344]]];
+const FAM = {rosso:["赤・赤紫","Rossi e porpora"],giallo:["黄・黄赤","Gialli, aranci e bruni"],verde:["緑・黄緑","Verdi"],blu:["青・青緑","Blu e turchesi"],viola:["紫・青紫","Viola"],neutro:["白・灰・黒","Bianco, grigi e nero"]};
+
+// ---------- conversioni ----------
+const hexToRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function rgbToHsl([r,g,b]){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;const d=M-m;
+  if(d){s=d/(1-Math.abs(2*l-1));h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,s*100,l*100]}
+function rgbToHsv([r,g,b]){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let h=0;
+  if(d){h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,M?d/M*100:0,M*100]}
+const lin=c=>{c/=255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)};
+function rgbToLab(rgb){const[r,g,b]=rgb.map(lin);
+  let x=(r*.4124564+g*.3575761+b*.1804375)/.95047,y=r*.2126729+g*.7151522+b*.072175,z=(r*.0193339+g*.119192+b*.9503041)/1.08883;
+  const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return[116*y-16,500*(x-y),200*(y-z)]}
+const lum=rgb=>{const[r,g,b]=rgb.map(lin);return .2126*r+.7152*g+.0722*b};
+const ratio=(a,b)=>{const A=lum(a),B=lum(b);return(Math.max(A,B)+.05)/(Math.min(A,B)+.05)};
+const r0=n=>Math.round(n),r1=n=>Math.round(n*10)/10;
+
+const C = RAW.map((c,i)=>{const rgb=hexToRgb(c[4]);const lab=rgbToLab(rgb);
+  return {i,no:i+1,en:c[0].replace(/ - ([AB])$/," ($1)").replace(/ \| ([AB])$/," ($1)"),jp:c[1],kana:c[2],fam:c[3],hex:c[4].toUpperCase(),cmyk:c[5],combos:c[6],rgb,lab,
+    hsl:rgbToHsl(rgb),hsv:rgbToHsv(rgb),light:lab[0]>62}});
+const COMBO={}; C.forEach(c=>c.combos.forEach(n=>(COMBO[n]=COMBO[n]||[]).push(c.i)));
+const NUMS=Object.keys(COMBO).map(Number).sort((a,b)=>a-b);
+const ink=c=>c.light?"#1d2027":"#ffffff";
+
+function codes(c){const[r,g,b]=c.rgb,[h,s,l]=c.hsl,[hh,ss,vv]=c.hsv,[L,A,B]=c.lab,ch=Math.hypot(A,B),hu=(Math.atan2(B,A)*180/Math.PI+360)%360;
+  return [["HEX",c.hex],["RGB",`rgb(${r}, ${g}, ${b})`],["CMYK",`C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}`],["HSL",`hsl(${r0(h)}, ${r0(s)}%, ${r0(l)}%)`],
+    ["HSB",`${r0(hh)}°, ${r0(ss)}%, ${r0(vv)}%`],["Lab",`lab(${r1(L)} ${r1(A)} ${r1(B)})`],["LCH",`lch(${r1(L)} ${r1(ch)} ${r1(hu)})`],
+    ["RGB %",`${r1(r/2.55)}%, ${r1(g/2.55)}%, ${r1(b/2.55)}%`],["Swift",`UIColor(red: ${(r/255).toFixed(3)}, green: ${(g/255).toFixed(3)}, blue: ${(b/255).toFixed(3)}, alpha: 1)`],
+    ["Kotlin",`Color(0xFF${c.hex.slice(1)})`]]}
+
+// ---------- formati palette ----------
+const slug=s=>s.toLowerCase().replace(/\(([ab])\)/,"$1").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const pad=n=>String(n).padStart(3,"0");
+const cmykS=c=>`C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}`;
+// ogni formato riceve: elementi {c, pct, role, sh (saturazione HSB), sl (saturazione HSL)}, numero, nome della regola
+const FORMATS={
+  txt:["Testo",(it,n,r)=>`Combinazione N° ${pad(n)} · proporzioni ${r}\n`+it.map(x=>`${x.role} ${x.pct}% · ${x.c.hex} · ${x.c.en} (${x.c.jp}) · saturazione ${x.sh}% HSB / ${x.sl}% HSL · ${cmykS(x.c)}`).join("\n")],
+  hex:["HEX",it=>it.map(x=>`${x.c.hex} ${x.pct}% S${x.sh}%`).join(", ")],
+  csv:["CSV",(it,n,r)=>"combinazione,regola,ruolo,nome,hex,percentuale,saturazione_hsb,saturazione_hsl,r,g,b,c,m,y,k\n"+it.map(x=>[n,`"${r}"`,x.role,`"${x.c.en}"`,x.c.hex,x.pct,x.sh,x.sl,...x.c.rgb,...x.c.cmyk].join(",")).join("\n")],
+  json:["JSON",(it,n,r)=>JSON.stringify({combinazione:n,regola:r,colori:it.map(x=>({ruolo:x.role,percentuale:x.pct,nome:x.c.en,jp:x.c.jp,hex:x.c.hex,saturazione:{hsb:x.sh,hsl:x.sl},rgb:x.c.rgb,cmyk:x.c.cmyk}))},null,2)],
+  css:["Variabili CSS",(it,n)=>`:root {\n${it.map((x,k)=>`  --wada-${n}-${k+1}: ${x.c.hex}; /* ${x.role} · ${x.c.en} */\n  --wada-${n}-${k+1}-pct: ${x.pct}%;\n  --wada-${n}-${k+1}-sat: ${x.sh}%;`).join("\n")}\n}`],
+  scss:["SCSS",(it,n)=>it.map((x,k)=>`$wada-${n}-${k+1}: ${x.c.hex}; // ${x.role} · ${x.c.en}\n$wada-${n}-${k+1}-pct: ${x.pct}%;\n$wada-${n}-${k+1}-sat: ${x.sh}%;`).join("\n")],
+  tw:["Tailwind",(it,n)=>`wada${n}: {\n${it.map(x=>`  "${slug(x.c.en)}": "${x.c.hex}", // ${x.role} ${x.pct}%, saturazione ${x.sh}%`).join("\n")}\n}`],
+  cmyk:["CMYK",it=>it.map(x=>`${x.role} ${x.pct}% · ${x.c.en}: ${cmykS(x.c)} · saturazione ${x.sh}%`).join("\n")],
+};
+let fmt="txt";try{fmt=localStorage.getItem("wada-fmt")||"txt"}catch(e){}
+if(!FORMATS[fmt])fmt="txt";
+
+// ---------- util ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+let tt;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),1400)}
+async function copy(text,btn,label){
+  try{await navigator.clipboard.writeText(text);toast(label?`Copiato: ${label}`:"Copiato")}
+  catch(e){const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();
+    toast(ok?"Copiato":"Copia non riuscita: seleziona il testo a mano")}
+  if(btn){btn.classList.add("ok");setTimeout(()=>btn.classList.remove("ok"),900)}}
+
+// ---------- stato ----------
+let sel=null, sizeFilter=0, allSize=0, focusCombo=null;
+
+// ---------- indice ----------
+function renderIndex(){
+  const out=[];
+  for(const f of Object.keys(FAM)){
+    const cs=C.filter(c=>c.fam===f);
+    out.push(`<div class="family"><h2><span class="jp">${FAM[f][0]}</span>${FAM[f][1]} · ${cs.length}</h2><div class="chips">`+
+      cs.map(c=>`<button class="chip" type="button" data-i="${c.i}" style="background:${c.hex};color:${ink(c)}" title="${esc(c.en)} · ${c.jp} · ${c.hex}" aria-label="${esc(c.en)} ${c.hex}"><span class="n">${c.no}</span></button>`).join("")+
+      `</div></div>`)}
+  $("#index").innerHTML=out.join("");
+}
+function syncChips(){document.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===sel)))}
+
+// ---------- combinazione ----------
+function comboCard(n,me){
+  const cs=COMBO[n].map(i=>C[i]);
+  return `<article class="combo${focusCombo===n?" focus":""}" id="cb-${n}">
+    <div class="strip">${cs.map(c=>`<button type="button" class="sw${c.i===me?" me":""}" data-i="${c.i}" style="background:${c.hex};color:${ink(c)}" aria-label="Apri ${esc(c.en)}"><span>${c.hex}</span></button>`).join("")}</div>
+    <div class="meta"><span class="num">N° ${String(n).padStart(3,"0")}<small>${cs.length} colori</small></span>
+      <span class="acts"><button class="prop-btn" type="button" data-prop="${n}" data-me="${me}">Proporzioni</button><button class="copy" type="button" data-copy="${n}" title="Copia colori, percentuali e saturazione nel formato scelto">Copia ${FORMATS[fmt][0]}</button></span></div>
+    <div class="names">${cs.map(c=>`<a data-i="${c.i}"><i style="background:${c.hex}"></i>${esc(c.en)} <span>${c.jp}</span><code>${c.hex}</code></a>`).join("")}</div>
+  </article>`}
+function ruleOptions(){return Object.entries(RULES).map(([k,r])=>`<option value="${k}"${k===P.rule?" selected":""}>Proporzioni: ${r.name}</option>`).join("")}
+function fmtOptions(){return Object.entries(FORMATS).map(([k,[l]])=>`<option value="${k}"${k===fmt?" selected":""}>Copia come ${l}</option>`).join("")}
+
+// ---------- scheda ----------
+function renderDetail(){
+  const c=C[sel];
+  const list=c.combos.filter(n=>!sizeFilter||COMBO[n].length===sizeFilter);
+  const counts=[2,3,4].map(k=>c.combos.filter(n=>COMBO[n].length===k).length);
+  const cw=ratio(c.rgb,[255,255,255]),cb=ratio(c.rgb,[0,0,0]);
+  const grade=r=>r>=7?"AAA":r>=4.5?"AA":r>=3?"AA testo grande":"insufficiente";
+  $("#detail").innerHTML=`<div class="card">
+    <div class="hero" style="background:${c.hex};color:${ink(c)}">
+      <div class="names"><div class="kana">${c.kana}</div><p class="jp">${c.jp}</p><div class="en">${esc(c.en)}</div></div>
+      <div class="idx">Colore ${c.no}/159<br>${FAM[c.fam][1]}</div>
+    </div>
+    <dl class="codes" style="margin:0">${codes(c).map(([k,v])=>`<div class="code"><dt>${k}</dt><dd>${esc(v)}</dd><button class="copy" type="button" data-val="${esc(v)}" data-lab="${k}">Copia</button></div>`).join("")}</dl>
+    <div class="contrast"><span>Contrasto su bianco <b>${cw.toFixed(2)}:1</b><span class="pill">${grade(cw)}</span></span><span>su nero <b>${cb.toFixed(2)}:1</b><span class="pill">${grade(cb)}</span></span></div>
+  </div>
+  <div class="combos-head">
+    <h3>${c.combos.length} combinazioni <small>con ${esc(c.en)}</small></h3>
+    <div class="tools">
+      <div class="seg" id="seg">${[[0,"Tutte",c.combos.length],[2,"2",counts[0]],[3,"3",counts[1]],[4,"4",counts[2]]].map(([v,l,k])=>`<button type="button" data-size="${v}" aria-pressed="${sizeFilter===v}"${k||!v?"":" disabled"}>${l}${v?` · ${k}`:""}</button>`).join("")}</div>
+      <select class="fmt" id="fmt" aria-label="Formato da copiare">${fmtOptions()}</select>
+      <select class="fmt" id="rulesel" aria-label="Regola delle percentuali copiate">${ruleOptions()}</select>
+    </div>
+  </div>
+  <div class="combos">${list.length?list.map(n=>comboCard(n,c.i)).join(""):`<p style="color:var(--muted)">Nessuna combinazione da ${sizeFilter} colori per questo colore.</p>`}</div>`;
+}
+
+// ---------- tutte ----------
+function renderAll(){
+  const list=NUMS.filter(n=>!allSize||COMBO[n].length===allSize);
+  $("#allcount").textContent=`${list.length} combinazioni${allSize?` da ${allSize} colori`:""}, nell'ordine del libro. Clicca un colore per aprirne la scheda.`;
+  $("#allseg").innerHTML=[[0,"Tutte"],[2,"2 colori"],[3,"3 colori"],[4,"4 colori"]].map(([v,l])=>`<button type="button" data-size="${v}" aria-pressed="${allSize===v}">${l}</button>`).join("");
+  $("#fmt2").innerHTML=fmtOptions();$("#rulesel2").innerHTML=ruleOptions();
+  $("#allcombos").innerHTML=list.map(n=>comboCard(n,-1)).join("");
+}
+
+// ---------- navigazione ----------
+function setTab(t){
+  $("#tab-colori").setAttribute("aria-selected",t==="colori");$("#tab-tutte").setAttribute("aria-selected",t==="tutte");
+  $("#view-colori").hidden=t!=="colori";$("#view-tutte").hidden=t!=="tutte";
+  if(t==="tutte")renderAll();
+}
+function select(i,{scroll=false,hash=true}={}){
+  if(sel!==i)sizeFilter=0;sel=i;focusCombo=null;setTab("colori");syncChips();renderDetail();
+  if(hash)history.replaceState(null,"",`#colore-${i+1}`);
+  if(scroll&&matchMedia("(max-width:900px)").matches)$("#detail").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function openCombo(n){
+  if(!COMBO[n])return false;focusCombo=n;allSize=0;setTab("tutte");history.replaceState(null,"",`#combinazione-${n}`);
+  const el=document.getElementById("cb-"+n);if(el)el.scrollIntoView({block:"center"});return true}
+function route(){
+  const h=location.hash.slice(1);let m;
+  if((m=h.match(/^colore-(\d+)$/))&&C[m[1]-1])return select(m[1]-1,{hash:false});
+  if((m=h.match(/^combinazione-(\d+)$/))&&openCombo(+m[1]))return;
+  if(h==="combinazioni"){if(sel===null){sel=113;syncChips();renderDetail()}return setTab("tutte")}
+  select(sel??113,{hash:false}); // apertura di esempio: Salvia Blue
+}
+
+// ---------- ricerca ----------
+function nearest(hex){
+  const lab=rgbToLab(hexToRgb(hex));
+  return C.map(c=>({c,d:Math.hypot(c.lab[0]-lab[0],c.lab[1]-lab[1],c.lab[2]-lab[2])})).sort((a,b)=>a.d-b.d);
+}
+function doNearest(hex,{jump=true}={}){
+  if(!/^#[0-9a-f]{6}$/i.test(hex))return;
+  const r=nearest(hex).slice(0,3);
+  $("#nearest").innerHTML=`Più vicini a <code>${hex.toUpperCase()}</code>: `+r.map(({c,d})=>`<a href="#colore-${c.no}" style="color:inherit"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c.hex};vertical-align:-1px"></i> ${esc(c.en)}</a> <small>ΔE ${d.toFixed(1)}</small>`).join(" · ");
+  if(jump)select(r[0].c.i);
+}
+function doSearch(q){
+  q=q.trim().toLowerCase();
+  const chips=document.querySelectorAll(".chip");
+  if(!q){chips.forEach(b=>b.classList.remove("dim"));return}
+  if(/^#?[0-9a-f]{6}$/.test(q)){const hex=q[0]==="#"?q:"#"+q;chips.forEach(b=>b.classList.remove("dim"));doNearest(hex);return}
+  if(/^n?°?\s*\d{1,3}$/.test(q)&&q.startsWith("n")){openCombo(+q.replace(/\D/g,""));return}
+  const hit=c=>[c.en,c.jp,c.kana,c.hex,String(c.no)].some(s=>s.toLowerCase().includes(q));
+  chips.forEach(b=>b.classList.toggle("dim",!hit(C[+b.dataset.i])));
+  if(/^\d{1,3}$/.test(q)&&!$("#view-tutte").hidden)openCombo(+q);
+}
+
+// ---------- eventi ----------
+document.addEventListener("click",e=>{
+  if(e.target.closest("#pov"))return;
+  const t=e.target.closest("[data-i],[data-val],[data-copy],[data-size],[data-prop],#tab-colori,#tab-tutte,#rnd");if(!t)return;
+  if(t.dataset.prop){openProp(+t.dataset.prop,+t.dataset.me,t);return}
+  if(t.id==="tab-colori"){setTab("colori");history.replaceState(null,"",`#colore-${sel+1}`);return}
+  if(t.id==="tab-tutte"){focusCombo=null;setTab("tutte");history.replaceState(null,"","#combinazioni");return}
+  if(t.id==="rnd"){select(Math.floor(Math.random()*C.length),{scroll:true});return}
+  if(t.dataset.val!==undefined){copy(t.dataset.val,t,`${t.dataset.lab} ${t.dataset.val}`);return}
+  if(t.dataset.copy){const n=+t.dataset.copy;copy(paletteText(n),t,`N° ${n} · ${FORMATS[fmt][0]} · ${RULES[P.rule].name}`);return}
+  if(t.dataset.size!==undefined){const v=+t.dataset.size;if(t.closest("#allseg")){allSize=v;focusCombo=null;renderAll()}else{sizeFilter=v;renderDetail()}return}
+  if(t.dataset.i!==undefined){select(+t.dataset.i,{scroll:true});if(!t.classList.contains("chip"))window.scrollTo({top:0,behavior:"smooth"})}
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="fmt"||e.target.id==="fmt2"||e.target.id==="pfmt"){fmt=e.target.value;try{localStorage.setItem("wada-fmt",fmt)}catch(_){}
+    document.querySelectorAll("[data-copy]").forEach(b=>b.textContent=`Copia ${FORMATS[fmt][0]}`);document.querySelectorAll("#fmt,#fmt2").forEach(s=>s.value=fmt)}
+  if(e.target.id==="rulesel"||e.target.id==="rulesel2"){setRule(e.target.value);document.querySelectorAll("#rulesel,#rulesel2").forEach(s=>s.value=P.rule)}
+});
+$("#q").addEventListener("input",e=>doSearch(e.target.value));
+$("#pick").addEventListener("input",e=>{$("#pickhex").value=e.target.value;doNearest(e.target.value)});
+$("#pickhex").addEventListener("input",e=>{let v=e.target.value.trim();if(v&&v[0]!=="#")v="#"+v;if(/^#[0-9a-f]{6}$/i.test(v)){$("#pick").value=v.toLowerCase();doNearest(v)}});
+window.addEventListener("hashchange",route);
+
+// ---------- proporzioni ----------
+function round100(v){const f=v.map(Math.floor);let r=100-f.reduce((a,b)=>a+b,0);
+  v.map((x,k)=>[x-f[k],k]).sort((a,b)=>b[0]-a[0]).forEach(([,k])=>{if(r>0){f[k]++;r--}});return f}
+const chroma=c=>Math.hypot(c.lab[1],c.lab[2]);
+const RULES={
+  wada:{name:"Wada",sub:"grande · medio · piccolo",p:{2:[75,25],3:[65,27,8],4:[55,27,13,5]},
+    note:"Dal capitolo 彩色の量と配色 del libro: le aree uguali dei campioni vanno evitate nell'uso reale. L'esempio è il kimono: kimono e haori la parte più grande, poi l'obi, il colletto (han-eri) in quantità minima."},
+  r631:{name:"60-30-10",sub:"dominante · secondario · accento",p:{2:[70,30],3:[60,30,10],4:[60,25,10,5]},
+    note:"La regola più usata in grafica, web e interni: un colore domina, uno lo sostiene, l'accento si usa poco e attira l'occhio."},
+  aurea:{name:"Sezione aurea",sub:"rapporto 1 : 0,618",p:{},
+    note:"Ogni colore occupa 0,618 dell'area del precedente. Più morbida di 60-30-10, adatta a impaginazione e fotografia."},
+  itten:{name:"Peso visivo",sub:"contrasto di quantità (Itten)",p:null,
+    note:"Goethe e Itten: un colore chiaro e saturo pesa più di uno scuro, quindi gli serve meno area (giallo : viola = 1 : 3). Qui l'area è inversa al peso calcolato da luminosità e saturazione, e i ruoli seguono il calcolo: è una composizione in equilibrio, senza un vero accento."}
+};
+for(const n of [2,3,4]){const w=[...Array(n)].map((_,k)=>Math.pow(.618,k)),s=w.reduce((a,b)=>a+b);RULES.aurea.p[n]=round100(w.map(x=>x/s*100))}
+const ROLEKEYS={2:[0,1],3:[0,1,3],4:[0,1,2,3]};
+const ROLE=["Dominante","Secondario","Supporto","Accento"];
+const WADA={2:["kimono, haori","obi"],3:["kimono, haori","obi","han-eri (colletto)"],4:["kimono, haori","obi","obijime (cordone)","han-eri (colletto)"]};
+const USE_G=["sfondi, grandi superfici, margini","blocchi, immagini, titoli, sezioni","icone, bordi, testo secondario","pulsanti, link, evidenziazioni"];
+const USE_F=["sfondo, cielo, pareti, ambiente","piano o terreno, abiti, oggetti grandi","dettagli di scena, oggetti di contorno","soggetto, punto focale"];
+const vweight=c=>Math.max(.2,(c.lab[0]/100)*(.7+chroma(c)/200));
+
+function autoOrder(ids){
+  const cs=ids.map(i=>C[i]);
+  const dom=[...cs].sort((a,b)=>chroma(a)-chroma(b)||Math.abs(b.lab[0]-50)-Math.abs(a.lab[0]-50))[0];
+  const rest=cs.filter(c=>c!==dom);
+  if(rest.length===1)return[dom.i,rest[0].i];
+  const sc=c=>chroma(c)+.5*Math.abs(c.lab[0]-dom.lab[0]);
+  const acc=[...rest].sort((a,b)=>sc(b)-sc(a))[0];
+  const mid=rest.filter(c=>c!==acc).sort((a,b)=>chroma(a)-chroma(b));
+  return[dom.i,...mid.map(c=>c.i),acc.i];
+}
+let P={n:0,order:[],rule:"wada",gray:false,opener:null};
+try{const r=localStorage.getItem("wada-rule");if(RULES[r])P.rule=r}catch(e){}
+
+function shares(){return sharesFor(P.n,P.rule,P.order)}
+function sharesFor(n,rule,order){
+  if(rule==="itten"){
+    const cs=COMBO[n].map(i=>C[i]),inv=cs.map(c=>1/vweight(c)),s=inv.reduce((a,b)=>a+b);
+    const pct=round100(inv.map(x=>x/s*100));
+    const pairs=cs.map((c,k)=>[c.i,pct[k]]).sort((a,b)=>b[1]-a[1]);
+    return{order:pairs.map(p=>p[0]),p:pairs.map(p=>p[1])};
+  }
+  return{order,p:RULES[rule].p[order.length]};
+}
+
+function svgGraphic(cs,p){
+  const W=320,H=200,A=W*H,n=cs.length,dom=cs[0];
+  const secW=Math.round(p[1]/100*W),rx=secW,rw=W-secW;
+  let out=`<rect width="${W}" height="${H}" fill="${dom.hex}"/><rect width="${secW}" height="${H}" fill="${cs[1].hex}"/>`;
+  let bottom=H;
+  if(n===4){const h=p[2]/100*A/rw;bottom=H-h;out+=`<rect x="${rx}" y="${(H-h).toFixed(1)}" width="${rw}" height="${h.toFixed(1)}" fill="${cs[2].hex}"/>`}
+  // testo: il colore della palette più leggibile sul dominante
+  const tc=bestText(cs).c;
+  const tx=rx+16,tw=rw-32;
+  out+=`<rect x="${tx}" y="22" width="${(tw*.75).toFixed(1)}" height="11" rx="2" fill="${tc}"/>`+
+    [44,53,62].map((y,k)=>`<rect x="${tx}" y="${y}" width="${(tw*(k===2?.55:.92)).toFixed(1)}" height="3.5" rx="1.5" fill="${tc}" opacity=".7"/>`).join("");
+  if(n>=3){const a=p[n-1]/100*A;let bw=Math.sqrt(3*a),bh=a/bw;if(bw>tw){bw=tw;bh=a/bw}
+    const by=Math.max(76,Math.min(bottom-bh-12,120));
+    out+=`<rect x="${tx}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${cs[n-1].hex}"/>`}
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Anteprima grafica">${out}</svg>`;
+}
+function svgPhoto(cs,p){
+  const W=320,H=200,A=W*H,n=cs.length;
+  const gh=p[1]/100*H,gy=H-gh;
+  let out=`<rect width="${W}" height="${H}" fill="${cs[0].hex}"/>`;
+  let top=gy;
+  if(n===4){const h=p[2]/100*H,amp=Math.min(h*.6,14),pts=[];
+    for(let x=0;x<=W;x+=8)pts.push(`${x},${(gy-h-amp*Math.sin(x/W*Math.PI*4)).toFixed(1)}`);
+    out+=`<polygon points="0,${gy} ${pts.join(" ")} ${W},${gy}" fill="${cs[2].hex}"/>`;top=gy-h}
+  out+=`<rect y="${gy.toFixed(1)}" width="${W}" height="${(gh+1).toFixed(1)}" fill="${cs[1].hex}"/>`;
+  if(n>=3){const a=p[n-1]/100*A,r=Math.sqrt(a/Math.PI);
+    const cx=Math.min(W*2/3,W-r-4),cy=Math.max(r+4,Math.min(gy-r*.35,H-r-4));
+    out+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${cs[n-1].hex}"/>`}
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Anteprima fotografica">${out}</svg>`;
+}
+function bestText(cs){
+  const dom=cs[0];let best=null;
+  for(const c of cs.slice(1)){const r=ratio(dom.rgb,c.rgb);if(!best||r>best.r)best={c:c.hex,name:c.en,r}}
+  if(best.r<4.5){const w=ratio(dom.rgb,[255,255,255]),b=ratio(dom.rgb,[17,19,20]);
+    return w>b?{c:"#FFFFFF",name:"bianco",r:w,fallback:best}:{c:"#111314",name:"nero",r:b,fallback:best}}
+  return best;
+}
+function checks(cs,p){
+  const n=cs.length,out=[],dom=cs[0],sec=cs[1];
+  const dL=Math.abs(dom.lab[0]-sec.lab[0]);
+  out.push(dL<20?["warn",`Dominante e secondario hanno luminosità simile (ΔL ${r0(dL)}): in scala di grigi si confondono. Va bene per un'atmosfera tono su tono, meno per separare le forme.`]
+    :["ok",`Buona separazione chiaro/scuro fra dominante e secondario (ΔL ${r0(dL)}).`]);
+  const t=bestText(cs);
+  out.push(t.fallback?["warn",`Nessun colore della palette arriva a 4,5:1 sul dominante (il migliore è ${esc(t.fallback.name)}, ${t.fallback.r.toFixed(2)}:1). Per il testo usa ${t.name} (${t.r.toFixed(2)}:1).`]
+    :["ok",`Testo sul dominante: usa ${esc(t.name)} (${t.r.toFixed(2)}:1, ${t.r>=7?"AAA":"AA"}).`]);
+  if(n>=3&&P.rule!=="itten"){const acc=cs[n-1],mx=Math.max(...cs.map(chroma));
+    out.push(chroma(acc)>=mx-1?["ok",`L'accento (${esc(acc.en)}) è il colore più saturo: emerge anche in piccola quantità.`]
+      :["warn",`L'accento (${esc(acc.en)}) non è il colore più saturo della palette: in ${p[n-1]}% rischia di non emergere. Puoi scambiare i ruoli con le frecce.`])}
+  const warm=c=>{const h=(Math.atan2(c.lab[2],c.lab[1])*180/Math.PI+360)%360;return chroma(c)>20&&(h<100||h>330)};
+  if(warm(cs[0])&&!warm(cs[n-1])&&chroma(cs[0])>35)out.push(["warn","Il dominante è un colore caldo e saturo: su grandi superfici avanza e stanca l'occhio. Valuta di usarlo come secondario."]);
+  return out;
+}
+function renderProp(){
+  const {order,p}=shares(),cs=order.map(i=>C[i]),n=cs.length,keys=ROLEKEYS[n],R=RULES[P.rule];
+  $("#ptitle").innerHTML=`Proporzioni<small>N° ${String(P.n).padStart(3,"0")} · ${n} colori</small>`;
+  $("#prules").innerHTML=Object.entries(RULES).map(([k,r])=>`<button type="button" role="radio" data-rule="${k}" aria-checked="${k===P.rule}">${r.name}<small>${r.sub}</small></button>`).join("");
+  $("#pnote").textContent=R.note;
+  $("#pbar").innerHTML=cs.map((c,k)=>`<div style="flex:0 0 ${p[k]}%;background:${c.hex};color:${ink(c)}" title="${esc(c.en)} ${p[k]}%">${p[k]}%</div>`).join("");
+  $("#pprev").className="pprev"+(P.gray?" gray":"");
+  $("#pprev").innerHTML=`<figure>${svgGraphic(cs,p)}<figcaption>Grafica: sfondo, colonna, ${n===4?"fascia, ":""}${n>=3?"pulsante":"testo"}</figcaption></figure>
+    <figure>${svgPhoto(cs,p)}<figcaption>Fotografia: ambiente, piano${n===4?", scena":""}${n>=3?", soggetto":""}</figcaption></figure>`;
+  $("#proles").innerHTML=cs.map((c,k)=>{const rk=keys[k];return `<div class="prole">
+    <div class="sw" style="background:${c.hex}"></div>
+    <div class="info"><div class="role">${ROLE[rk]}${P.rule==="wada"?`<small>${WADA[n][k]}</small>`:""}${P.rule==="itten"?`<small>peso ${vweight(c).toFixed(2)}</small>`:""}</div>
+      <div class="id">${esc(c.en)} ${c.jp} · ${c.hex} · C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]} · saturazione ${r0(c.hsv[1])}% HSB / ${r0(c.hsl[1])}% HSL</div>
+      <div class="use"><b>Grafica</b> ${USE_G[rk]} · <b>Foto</b> ${USE_F[rk]}</div></div>
+    <div class="pct">${p[k]}%</div>
+    <button class="up" type="button" data-up="${k}" ${k===0||P.rule==="itten"?"disabled":""} aria-label="Sposta ${esc(c.en)} al ruolo superiore" title="${P.rule==="itten"?"Con il peso visivo i ruoli sono calcolati":"Sposta al ruolo superiore"}">↑</button></div>`}).join("");
+  $("#pfmt").innerHTML=fmtOptions();
+  $("#pchecks").innerHTML=checks(cs,p).map(([k,t])=>`<li class="${k}">${t}</li>`).join("");
+}
+function paletteItems(n,order){
+  const {order:o,p}=sharesFor(n,P.rule,order||autoOrder(COMBO[n])),keys=ROLEKEYS[o.length];
+  return o.map((i,k)=>({c:C[i],pct:p[k],role:ROLE[keys[k]],sh:r0(C[i].hsv[1]),sl:r0(C[i].hsl[1])}));
+}
+function paletteText(n,order){return FORMATS[fmt][1](paletteItems(n,order),n,RULES[P.rule].name)}
+function setRule(r){if(!RULES[r])return;P.rule=r;try{localStorage.setItem("wada-rule",r)}catch(_){}}
+function openProp(n,me,opener){
+  P.n=n;P.opener=opener;P.order=autoOrder(COMBO[n]);
+  $("#pgray").checked=P.gray;renderProp();
+  $("#pov").hidden=false;document.body.classList.add("lock");$("#pclose").focus();
+}
+function closeProp(){$("#pov").hidden=true;document.body.classList.remove("lock");if(P.opener&&document.contains(P.opener))P.opener.focus()}
+$("#pov").addEventListener("click",e=>{
+  if(e.target.id==="pov"||e.target.id==="pclose")return closeProp();
+  const t=e.target.closest("[data-rule],[data-up],#pcopy");if(!t)return;
+  if(t.id==="pcopy")return copy(paletteText(P.n,P.order),t,`proporzioni · ${FORMATS[fmt][0]}`);
+  if(t.dataset.rule){setRule(t.dataset.rule);document.querySelectorAll("#rulesel,#rulesel2").forEach(s=>s.value=P.rule);renderProp();return}
+  if(t.dataset.up){const k=+t.dataset.up,o=P.order;[o[k-1],o[k]]=[o[k],o[k-1]];renderProp();
+    const b=document.querySelector(`#proles [data-up="${k-1}"]`);(b&&!b.disabled?b:$("#pclose")).focus()}
+});
+$("#pgray").addEventListener("change",e=>{P.gray=e.target.checked;$("#pprev").classList.toggle("gray",P.gray)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pov").hidden)closeProp()});
+
+renderIndex();route();doNearest($("#pick").value,{jump:false});
+</script>
+</body>
+</html>
