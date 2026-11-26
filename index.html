@@ -119,6 +119,28 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);fon
 .combo .names code{font-family:var(--f-mono);font-size:.72rem;margin-left:auto;color:var(--ink)}
 .combo.focus{outline:2px solid var(--accent);outline-offset:2px}
 
+/* Armonie */
+#harm{margin-top:4px}
+.harm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.harm-chips button{border:1px solid var(--rule);background:var(--sheet);border-radius:var(--r);padding:5px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;font-size:.84rem;line-height:1.25;text-align:left}
+.harm-chips button small{font-size:.68rem;color:var(--muted)}
+.harm-chips button:hover{border-color:var(--ink)}
+.harm-chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.harm-chips button[aria-pressed=true] small{color:inherit;opacity:.75}
+.harm-body{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start;margin-bottom:14px}
+@media (max-width:520px){.harm-body{grid-template-columns:minmax(0,1fr)}.harm-body figure{max-width:180px}}
+.harm-body figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.wheel{width:100%;height:auto;max-width:150px;display:block}
+.harm-body figcaption{font-size:.7rem;color:var(--muted);line-height:1.35}
+.harm-text{font-size:.86rem;color:var(--muted);display:flex;flex-direction:column;gap:8px;min-width:0;max-width:65ch}
+.harm-text p{margin:0}
+.harm-text .warn{color:var(--warn)}
+.harm-text .hit{color:var(--ink)}
+.harm-text a{color:var(--accent)}
+.combo.gen .meta .num{font-family:var(--f-body);font-weight:500}
+.combo .names em{font-style:normal;font-family:var(--f-mono);font-size:.68rem;color:var(--muted);margin-left:6px;white-space:nowrap}
+#harm+.combos-head{margin-top:28px}
+
 /* Vista combinazioni */
 .allbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:24px 0 14px}
 .allbar p{margin:0;color:var(--muted);font-size:.88rem}
@@ -270,6 +292,33 @@ const C = RAW.map((c,i)=>{const rgb=hexToRgb(c[4]);const lab=rgbToLab(rgb);
 const COMBO={}; C.forEach(c=>c.combos.forEach(n=>(COMBO[n]=COMBO[n]||[]).push(c.i)));
 const NUMS=Object.keys(COMBO).map(Number).sort((a,b)=>a-b);
 const ink=c=>c.light?"#1d2027":"#ffffff";
+const pad=n=>String(n).padStart(3,"0");
+
+// ---------- ruota RYB (dei pittori, Itten) ----------
+// corrispondenza fra tinta RYB e tinta RGB/HSB, a tratti lineari: rosso 0°, arancio 60°, giallo 120°,
+// verde 180°, blu 240°, viola 300° sulla ruota dei pittori
+const RYBMAP=[[0,0],[60,35],[122,60],[165,120],[218,180],[275,240],[330,300],[360,360]];
+function rybInterp(h,a,b){h=((h%360)+360)%360;
+  for(let k=1;k<RYBMAP.length;k++)if(h<=RYBMAP[k][a]){const x0=RYBMAP[k-1][a],y0=RYBMAP[k-1][b],x1=RYBMAP[k][a],y1=RYBMAP[k][b];return y0+(h-x0)/(x1-x0)*(y1-y0)}
+  return h}
+const rybToRgbHue=h=>rybInterp(h,0,1), rgbToRybHue=h=>rybInterp(h,1,0);
+C.forEach(c=>c.ryb=rgbToRybHue(c.hsv[0]));
+function hsvToHex(h,s,v){h=((h%360)+360)%360;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};
+  return "#"+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,"0")).join("").toUpperCase()}
+const rgbToCmyk=([r,g,b])=>{const k=1-Math.max(r,g,b)/255;if(k>=1)return[0,0,0,100];
+  return[r,g,b].map(x=>Math.round((1-x/255-k)/(1-k)*100)).concat(Math.round(k*100))};
+// un colore che non è nel libro, con gli stessi campi di quelli del libro (CMYK calcolato)
+function mkColor(hex,extra){const rgb=hexToRgb(hex),lab=rgbToLab(rgb),hsv=rgbToHsv(rgb);
+  return Object.assign({i:-1,hex:hex.toUpperCase(),rgb,lab,hsl:rgbToHsl(rgb),hsv,light:lab[0]>62,en:"",jp:"",kana:"",cmyk:rgbToCmyk(rgb),cmykCalc:true,ryb:rgbToRybHue(hsv[0])},extra)}
+const dE=(a,b)=>Math.hypot(a.lab[0]-b.lab[0],a.lab[1]-b.lab[1],a.lab[2]-b.lab[2]);
+const nm=c=>c.jp?`${c.en} (${c.jp})`:c.en;
+
+// ---------- palette: quelle del libro e quelle generate ----------
+// ogni palette ha i suoi colori (cs), un titolo per la copia, un'etichetta per la scheda e un id per CSS e CSV
+const PAL={};
+function book(n){const k=String(n);
+  if(!PAL[k])PAL[k]={cs:COMBO[n].map(i=>C[i]),title:`Combinazione N° ${pad(n)}`,label:`N° ${pad(n)}`,sub:`${COMBO[n].length} colori`,id:n,kind:"b",n};
+  return k}
 
 function codes(c){const[r,g,b]=c.rgb,[h,s,l]=c.hsl,[hh,ss,vv]=c.hsv,[L,A,B]=c.lab,ch=Math.hypot(A,B),hu=(Math.atan2(B,A)*180/Math.PI+360)%360;
   return [["HEX",c.hex],["RGB",`rgb(${r}, ${g}, ${b})`],["CMYK",`C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}`],["HSL",`hsl(${r0(h)}, ${r0(s)}%, ${r0(l)}%)`],
@@ -279,18 +328,17 @@ function codes(c){const[r,g,b]=c.rgb,[h,s,l]=c.hsl,[hh,ss,vv]=c.hsv,[L,A,B]=c.la
 
 // ---------- formati palette ----------
 const slug=s=>s.toLowerCase().replace(/\(([ab])\)/,"$1").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-const pad=n=>String(n).padStart(3,"0");
 const cmykS=c=>`C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}`;
-// ogni formato riceve: elementi {c, pct, role, sh (saturazione HSB), sl (saturazione HSL)}, numero, nome della regola
+// ogni formato riceve: elementi {c, pct, role, sh (saturazione HSB), sl (saturazione HSL)}, id della palette, nome della regola, titolo
 const FORMATS={
-  txt:["Testo",(it,n,r)=>`Combinazione N° ${pad(n)} · proporzioni ${r}\n`+it.map(x=>`${x.role} ${x.pct}% · ${x.c.hex} · ${x.c.en} (${x.c.jp}) · saturazione ${x.sh}% HSB / ${x.sl}% HSL · ${cmykS(x.c)}`).join("\n")],
+  txt:["Testo",(it,n,r,ti)=>`${ti} · proporzioni ${r}\n`+it.map(x=>`${x.role} ${x.pct}% · ${x.c.hex} · ${nm(x.c)} · saturazione ${x.sh}% HSB / ${x.sl}% HSL · ${cmykS(x.c)}`).join("\n")],
   hex:["HEX",it=>it.map(x=>`${x.c.hex} ${x.pct}% S${x.sh}%`).join(", ")],
-  csv:["CSV",(it,n,r)=>"combinazione,regola,ruolo,nome,hex,percentuale,saturazione_hsb,saturazione_hsl,r,g,b,c,m,y,k\n"+it.map(x=>[n,`"${r}"`,x.role,`"${x.c.en}"`,x.c.hex,x.pct,x.sh,x.sl,...x.c.rgb,...x.c.cmyk].join(",")).join("\n")],
-  json:["JSON",(it,n,r)=>JSON.stringify({combinazione:n,regola:r,colori:it.map(x=>({ruolo:x.role,percentuale:x.pct,nome:x.c.en,jp:x.c.jp,hex:x.c.hex,saturazione:{hsb:x.sh,hsl:x.sl},rgb:x.c.rgb,cmyk:x.c.cmyk}))},null,2)],
+  csv:["CSV",(it,n,r)=>"combinazione,regola,ruolo,nome,hex,percentuale,saturazione_hsb,saturazione_hsl,r,g,b,c,m,y,k\n"+it.map(x=>[`"${n}"`,`"${r}"`,x.role,`"${x.c.en}"`,x.c.hex,x.pct,x.sh,x.sl,...x.c.rgb,...x.c.cmyk].join(",")).join("\n")],
+  json:["JSON",(it,n,r,ti)=>JSON.stringify({combinazione:n,titolo:ti,regola:r,colori:it.map(x=>({ruolo:x.role,percentuale:x.pct,nome:x.c.en,jp:x.c.jp,hex:x.c.hex,saturazione:{hsb:x.sh,hsl:x.sl},rgb:x.c.rgb,cmyk:x.c.cmyk}))},null,2)],
   css:["Variabili CSS",(it,n)=>`:root {\n${it.map((x,k)=>`  --wada-${n}-${k+1}: ${x.c.hex}; /* ${x.role} · ${x.c.en} */\n  --wada-${n}-${k+1}-pct: ${x.pct}%;\n  --wada-${n}-${k+1}-sat: ${x.sh}%;`).join("\n")}\n}`],
   scss:["SCSS",(it,n)=>it.map((x,k)=>`$wada-${n}-${k+1}: ${x.c.hex}; // ${x.role} · ${x.c.en}\n$wada-${n}-${k+1}-pct: ${x.pct}%;\n$wada-${n}-${k+1}-sat: ${x.sh}%;`).join("\n")],
-  tw:["Tailwind",(it,n)=>`wada${n}: {\n${it.map(x=>`  "${slug(x.c.en)}": "${x.c.hex}", // ${x.role} ${x.pct}%, saturazione ${x.sh}%`).join("\n")}\n}`],
-  cmyk:["CMYK",it=>it.map(x=>`${x.role} ${x.pct}% · ${x.c.en}: ${cmykS(x.c)} · saturazione ${x.sh}%`).join("\n")],
+  tw:["Tailwind",(it,n)=>`"wada-${n}": {\n${it.map((x,k)=>`  "${slug(x.c.en)||k+1}": "${x.c.hex}", // ${x.role} ${x.pct}%, saturazione ${x.sh}%`).join("\n")}\n}`],
+  cmyk:["CMYK",it=>it.map(x=>`${x.role} ${x.pct}% · ${x.c.en}: ${cmykS(x.c)}${x.c.cmykCalc?" (calcolato)":""} · saturazione ${x.sh}%`).join("\n")],
 };
 let fmt="txt";try{fmt=localStorage.getItem("wada-fmt")||"txt"}catch(e){}
 if(!FORMATS[fmt])fmt="txt";
@@ -321,13 +369,14 @@ function renderIndex(){
 function syncChips(){document.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===sel)))}
 
 // ---------- combinazione ----------
-function comboCard(n,me){
-  const cs=COMBO[n].map(i=>C[i]);
-  return `<article class="combo${focusCombo===n?" focus":""}" id="cb-${n}">
-    <div class="strip">${cs.map(c=>`<button type="button" class="sw${c.i===me?" me":""}" data-i="${c.i}" style="background:${c.hex};color:${ink(c)}" aria-label="Apri ${esc(c.en)}"><span>${c.hex}</span></button>`).join("")}</div>
-    <div class="meta"><span class="num">N° ${String(n).padStart(3,"0")}<small>${cs.length} colori</small></span>
-      <span class="acts"><button class="prop-btn" type="button" data-prop="${n}" data-me="${me}">Proporzioni</button><button class="copy" type="button" data-copy="${n}" title="Copia colori, percentuali e saturazione nel formato scelto">Copia ${FORMATS[fmt][0]}</button></span></div>
-    <div class="names">${cs.map(c=>`<a data-i="${c.i}"><i style="background:${c.hex}"></i>${esc(c.en)} <span>${c.jp}</span><code>${c.hex}</code></a>`).join("")}</div>
+function paletteCard(key,me){
+  const P0=PAL[key],cs=P0.cs,id=P0.kind==="b"?`cb-${P0.n}`:`hb-${P0.kind}`;
+  const extra=(c,k)=>P0.kind==="w"&&k>0?`<em>ΔE ${r0(dE(c,P0.ref[k]))}</em>`:"";
+  return `<article class="combo${P0.kind==="b"&&focusCombo===P0.n?" focus":""}${P0.kind!=="b"?" gen":""}" id="${id}">
+    <div class="strip">${cs.map(c=>`<button type="button" class="sw${c.i===me&&me>=0?" me":""}"${c.i>=0?` data-i="${c.i}" aria-label="Apri ${esc(c.en)}"`:` tabindex="-1" aria-hidden="true"`} style="background:${c.hex};color:${ink(c)}"><span>${c.hex}</span></button>`).join("")}</div>
+    <div class="meta"><span class="num">${esc(P0.label)}<small>${esc(P0.sub)}</small></span>
+      <span class="acts"><button class="prop-btn" type="button" data-prop="${key}">Proporzioni</button><button class="copy" type="button" data-copy="${key}" title="Copia colori, percentuali e saturazione nel formato scelto">Copia ${FORMATS[fmt][0]}</button></span></div>
+    <div class="names">${cs.map((c,k)=>`<a${c.i>=0?` data-i="${c.i}"`:""}><i style="background:${c.hex}"></i>${esc(c.en)} <span>${c.jp}</span>${extra(c,k)}<code>${c.hex}</code></a>`).join("")}</div>
   </article>`}
 function ruleOptions(){return Object.entries(RULES).map(([k,r])=>`<option value="${k}"${k===P.rule?" selected":""}>Proporzioni: ${r.name}</option>`).join("")}
 function fmtOptions(){return Object.entries(FORMATS).map(([k,[l]])=>`<option value="${k}"${k===fmt?" selected":""}>Copia come ${l}</option>`).join("")}
@@ -347,15 +396,16 @@ function renderDetail(){
     <dl class="codes" style="margin:0">${codes(c).map(([k,v])=>`<div class="code"><dt>${k}</dt><dd>${esc(v)}</dd><button class="copy" type="button" data-val="${esc(v)}" data-lab="${k}">Copia</button></div>`).join("")}</dl>
     <div class="contrast"><span>Contrasto su bianco <b>${cw.toFixed(2)}:1</b><span class="pill">${grade(cw)}</span></span><span>su nero <b>${cb.toFixed(2)}:1</b><span class="pill">${grade(cb)}</span></span></div>
   </div>
+  <section id="harm" aria-label="Armonie">${harmHTML(c)}</section>
   <div class="combos-head">
-    <h3>${c.combos.length} combinazioni <small>con ${esc(c.en)}</small></h3>
+    <h3>${c.combos.length} combinazioni di Wada <small>con ${esc(c.en)}</small></h3>
     <div class="tools">
       <div class="seg" id="seg">${[[0,"Tutte",c.combos.length],[2,"2",counts[0]],[3,"3",counts[1]],[4,"4",counts[2]]].map(([v,l,k])=>`<button type="button" data-size="${v}" aria-pressed="${sizeFilter===v}"${k||!v?"":" disabled"}>${l}${v?` · ${k}`:""}</button>`).join("")}</div>
       <select class="fmt" id="fmt" aria-label="Formato da copiare">${fmtOptions()}</select>
       <select class="fmt" id="rulesel" aria-label="Regola delle percentuali copiate">${ruleOptions()}</select>
     </div>
   </div>
-  <div class="combos">${list.length?list.map(n=>comboCard(n,c.i)).join(""):`<p style="color:var(--muted)">Nessuna combinazione da ${sizeFilter} colori per questo colore.</p>`}</div>`;
+  <div class="combos">${list.length?list.map(n=>paletteCard(book(n),c.i)).join(""):`<p style="color:var(--muted)">Nessuna combinazione da ${sizeFilter} colori per questo colore.</p>`}</div>`;
 }
 
 // ---------- tutte ----------
@@ -364,7 +414,7 @@ function renderAll(){
   $("#allcount").textContent=`${list.length} combinazioni${allSize?` da ${allSize} colori`:""}, nell'ordine del libro. Clicca un colore per aprirne la scheda.`;
   $("#allseg").innerHTML=[[0,"Tutte"],[2,"2 colori"],[3,"3 colori"],[4,"4 colori"]].map(([v,l])=>`<button type="button" data-size="${v}" aria-pressed="${allSize===v}">${l}</button>`).join("");
   $("#fmt2").innerHTML=fmtOptions();$("#rulesel2").innerHTML=ruleOptions();
-  $("#allcombos").innerHTML=list.map(n=>comboCard(n,-1)).join("");
+  $("#allcombos").innerHTML=list.map(n=>paletteCard(book(n),-1)).join("");
 }
 
 // ---------- navigazione ----------
@@ -414,13 +464,15 @@ function doSearch(q){
 // ---------- eventi ----------
 document.addEventListener("click",e=>{
   if(e.target.closest("#pov"))return;
-  const t=e.target.closest("[data-i],[data-val],[data-copy],[data-size],[data-prop],#tab-colori,#tab-tutte,#rnd");if(!t)return;
-  if(t.dataset.prop){openProp(+t.dataset.prop,+t.dataset.me,t);return}
+  const t=e.target.closest("[data-i],[data-val],[data-copy],[data-size],[data-prop],[data-harm],#tab-colori,#tab-tutte,#rnd");if(!t)return;
+  if(t.dataset.prop){openProp(t.dataset.prop,t);return}
+  if(t.dataset.harm){harmSel=t.dataset.harm;try{localStorage.setItem("wada-harm",harmSel)}catch(_){}
+    $("#harm").innerHTML=harmHTML(C[sel]);const b=document.querySelector(`[data-harm="${harmSel}"]`);if(b)b.focus();return}
   if(t.id==="tab-colori"){setTab("colori");history.replaceState(null,"",`#colore-${sel+1}`);return}
   if(t.id==="tab-tutte"){focusCombo=null;setTab("tutte");history.replaceState(null,"","#combinazioni");return}
   if(t.id==="rnd"){select(Math.floor(Math.random()*C.length),{scroll:true});return}
   if(t.dataset.val!==undefined){copy(t.dataset.val,t,`${t.dataset.lab} ${t.dataset.val}`);return}
-  if(t.dataset.copy){const n=+t.dataset.copy;copy(paletteText(n),t,`N° ${n} · ${FORMATS[fmt][0]} · ${RULES[P.rule].name}`);return}
+  if(t.dataset.copy){const k=t.dataset.copy;copy(paletteText(k),t,`${PAL[k].label} · ${FORMATS[fmt][0]} · ${RULES[P.rule].name}`);return}
   if(t.dataset.size!==undefined){const v=+t.dataset.size;if(t.closest("#allseg")){allSize=v;focusCombo=null;renderAll()}else{sizeFilter=v;renderDetail()}return}
   if(t.dataset.i!==undefined){select(+t.dataset.i,{scroll:true});if(!t.classList.contains("chip"))window.scrollTo({top:0,behavior:"smooth"})}
 });
@@ -456,25 +508,24 @@ const USE_G=["sfondi, grandi superfici, margini","blocchi, immagini, titoli, sez
 const USE_F=["sfondo, cielo, pareti, ambiente","piano o terreno, abiti, oggetti grandi","dettagli di scena, oggetti di contorno","soggetto, punto focale"];
 const vweight=c=>Math.max(.2,(c.lab[0]/100)*(.7+chroma(c)/200));
 
-function autoOrder(ids){
-  const cs=ids.map(i=>C[i]);
+function autoOrder(cs){
   const dom=[...cs].sort((a,b)=>chroma(a)-chroma(b)||Math.abs(b.lab[0]-50)-Math.abs(a.lab[0]-50))[0];
   const rest=cs.filter(c=>c!==dom);
-  if(rest.length===1)return[dom.i,rest[0].i];
+  if(rest.length===1)return[dom,rest[0]];
   const sc=c=>chroma(c)+.5*Math.abs(c.lab[0]-dom.lab[0]);
   const acc=[...rest].sort((a,b)=>sc(b)-sc(a))[0];
   const mid=rest.filter(c=>c!==acc).sort((a,b)=>chroma(a)-chroma(b));
-  return[dom.i,...mid.map(c=>c.i),acc.i];
+  return[dom,...mid,acc];
 }
-let P={n:0,order:[],rule:"wada",gray:false,opener:null};
+let P={key:"",order:[],rule:"wada",gray:false,opener:null};
 try{const r=localStorage.getItem("wada-rule");if(RULES[r])P.rule=r}catch(e){}
 
-function shares(){return sharesFor(P.n,P.rule,P.order)}
-function sharesFor(n,rule,order){
+function shares(){return sharesFor(P.key,P.rule,P.order)}
+function sharesFor(key,rule,order){
   if(rule==="itten"){
-    const cs=COMBO[n].map(i=>C[i]),inv=cs.map(c=>1/vweight(c)),s=inv.reduce((a,b)=>a+b);
+    const cs=PAL[key].cs,inv=cs.map(c=>1/vweight(c)),s=inv.reduce((a,b)=>a+b);
     const pct=round100(inv.map(x=>x/s*100));
-    const pairs=cs.map((c,k)=>[c.i,pct[k]]).sort((a,b)=>b[1]-a[1]);
+    const pairs=cs.map((c,k)=>[c,pct[k]]).sort((a,b)=>b[1]-a[1]);
     return{order:pairs.map(p=>p[0]),p:pairs.map(p=>p[1])};
   }
   return{order,p:RULES[rule].p[order.length]};
@@ -533,8 +584,8 @@ function checks(cs,p){
   return out;
 }
 function renderProp(){
-  const {order,p}=shares(),cs=order.map(i=>C[i]),n=cs.length,keys=ROLEKEYS[n],R=RULES[P.rule];
-  $("#ptitle").innerHTML=`Proporzioni<small>N° ${String(P.n).padStart(3,"0")} · ${n} colori</small>`;
+  const {order,p}=shares(),cs=order,n=cs.length,keys=ROLEKEYS[n],R=RULES[P.rule];
+  $("#ptitle").innerHTML=`Proporzioni<small>${esc(PAL[P.key].label)} · ${n} colori</small>`;
   $("#prules").innerHTML=Object.entries(RULES).map(([k,r])=>`<button type="button" role="radio" data-rule="${k}" aria-checked="${k===P.rule}">${r.name}<small>${r.sub}</small></button>`).join("");
   $("#pnote").textContent=R.note;
   $("#pbar").innerHTML=cs.map((c,k)=>`<div style="flex:0 0 ${p[k]}%;background:${c.hex};color:${ink(c)}" title="${esc(c.en)} ${p[k]}%">${p[k]}%</div>`).join("");
@@ -544,21 +595,22 @@ function renderProp(){
   $("#proles").innerHTML=cs.map((c,k)=>{const rk=keys[k];return `<div class="prole">
     <div class="sw" style="background:${c.hex}"></div>
     <div class="info"><div class="role">${ROLE[rk]}${P.rule==="wada"?`<small>${WADA[n][k]}</small>`:""}${P.rule==="itten"?`<small>peso ${vweight(c).toFixed(2)}</small>`:""}</div>
-      <div class="id">${esc(c.en)} ${c.jp} · ${c.hex} · C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]} · saturazione ${r0(c.hsv[1])}% HSB / ${r0(c.hsl[1])}% HSL</div>
+      <div class="id">${esc(c.en)} ${c.jp} · ${c.hex} · C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}${c.cmykCalc?" (calcolato)":""} · saturazione ${r0(c.hsv[1])}% HSB / ${r0(c.hsl[1])}% HSL</div>
       <div class="use"><b>Grafica</b> ${USE_G[rk]} · <b>Foto</b> ${USE_F[rk]}</div></div>
     <div class="pct">${p[k]}%</div>
     <button class="up" type="button" data-up="${k}" ${k===0||P.rule==="itten"?"disabled":""} aria-label="Sposta ${esc(c.en)} al ruolo superiore" title="${P.rule==="itten"?"Con il peso visivo i ruoli sono calcolati":"Sposta al ruolo superiore"}">↑</button></div>`}).join("");
   $("#pfmt").innerHTML=fmtOptions();
   $("#pchecks").innerHTML=checks(cs,p).map(([k,t])=>`<li class="${k}">${t}</li>`).join("");
 }
-function paletteItems(n,order){
-  const {order:o,p}=sharesFor(n,P.rule,order||autoOrder(COMBO[n])),keys=ROLEKEYS[o.length];
-  return o.map((i,k)=>({c:C[i],pct:p[k],role:ROLE[keys[k]],sh:r0(C[i].hsv[1]),sl:r0(C[i].hsl[1])}));
+function paletteItems(key,order){
+  const {order:o,p}=sharesFor(key,P.rule,order||autoOrder(PAL[key].cs)),keys=ROLEKEYS[o.length];
+  return o.map((c,k)=>({c,pct:p[k],role:ROLE[keys[k]],sh:r0(c.hsv[1]),sl:r0(c.hsl[1])}));
 }
-function paletteText(n,order){return FORMATS[fmt][1](paletteItems(n,order),n,RULES[P.rule].name)}
+function paletteText(key,order){const P0=PAL[key];return FORMATS[fmt][1](paletteItems(key,order),P0.id,RULES[P.rule].name,P0.title)}
 function setRule(r){if(!RULES[r])return;P.rule=r;try{localStorage.setItem("wada-rule",r)}catch(_){}}
-function openProp(n,me,opener){
-  P.n=n;P.opener=opener;P.order=autoOrder(COMBO[n]);
+function openProp(key,opener){
+  if(!PAL[key])return;
+  P.key=key;P.opener=opener;P.order=autoOrder(PAL[key].cs);
   $("#pgray").checked=P.gray;renderProp();
   $("#pov").hidden=false;document.body.classList.add("lock");$("#pclose").focus();
 }
@@ -566,13 +618,93 @@ function closeProp(){$("#pov").hidden=true;document.body.classList.remove("lock"
 $("#pov").addEventListener("click",e=>{
   if(e.target.id==="pov"||e.target.id==="pclose")return closeProp();
   const t=e.target.closest("[data-rule],[data-up],#pcopy");if(!t)return;
-  if(t.id==="pcopy")return copy(paletteText(P.n,P.order),t,`proporzioni · ${FORMATS[fmt][0]}`);
+  if(t.id==="pcopy")return copy(paletteText(P.key,P.order),t,`proporzioni · ${FORMATS[fmt][0]}`);
   if(t.dataset.rule){setRule(t.dataset.rule);document.querySelectorAll("#rulesel,#rulesel2").forEach(s=>s.value=P.rule);renderProp();return}
   if(t.dataset.up){const k=+t.dataset.up,o=P.order;[o[k-1],o[k]]=[o[k],o[k-1]];renderProp();
     const b=document.querySelector(`#proles [data-up="${k-1}"]`);(b&&!b.disabled?b:$("#pclose")).focus()}
 });
 $("#pgray").addEventListener("change",e=>{P.gray=e.target.checked;$("#pprev").classList.toggle("gray",P.gray)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pov").hidden)closeProp()});
+
+// ---------- armonie ----------
+// ogni posizione: [scarto di tinta RYB, fattore di saturazione, luminosità]. Senza fattori la posizione
+// ha la saturazione e la luminosità (HSB) del colore base; "tint", "shade", "tone" le variano
+const HARM={
+  compl:{name:"Complementari",sub:"opposti · 180°",t:[[0],[180]],
+    note:"Il colore opposto sulla ruota dei pittori: il massimo contrasto di tinta. Funziona meglio con uno dei due dominante e l'altro come accento."},
+  split:{name:"Complementari divisi",sub:"180° ± 30°",t:[[0],[150],[210]],
+    note:"Al posto dell'opposto, i due colori ai suoi lati: contrasto forte ma più morbido. È l'armonia più facile da usare."},
+  analog:{name:"Adiacenti",sub:"analoghi · ± 30°",t:[[0],[-30],[30]],
+    note:"I vicini sulla ruota: armonia calma e naturale, con poco contrasto di tinta. Serve un buon contrasto di chiaro e scuro."},
+  analogAcc:{name:"Adiacenti con accento",sub:"± 30° e 180°",t:[[0],[-30],[30],[180]],
+    note:"Due adiacenti e il complementare del colore base come accento: un'armonia calma con un punto focale."},
+  triad:{name:"Triade",sub:"equidistanti · 120°",t:[[0],[120],[240]],
+    note:"Tre colori equidistanti sulla ruota: vivace ed equilibrata. Meglio lasciarne dominare uno."},
+  square:{name:"Quadrato",sub:"ortogonali · 90°",t:[[0],[90],[180],[270]],
+    note:"Quattro colori a 90° l'uno dall'altro, cioè due coppie di complementari. Ricca: va dosata con un dominante chiaro."},
+  rect:{name:"Rettangolo",sub:"doppio complementare",t:[[0],[60],[180],[240]],
+    note:"Due coppie di complementari vicine (0°, 60°, 180°, 240°): ricca come il quadrato ma più controllabile."},
+  mono:{name:"Monocromatica",sub:"stessa tinta",t:[[0],[0,.4,"tint"],[0,1.1,"shade"],[0,.6,"tone"]],
+    note:"Una sola tinta: il colore base, una versione più chiara e meno satura, una più scura e una più spenta. Elegante e sicura; il contrasto viene solo da chiaro e scuro."},
+  neutri:{name:"Tono su tono e neutri",sub:"tinta smorzata",t:[[0],[0,.18,.93],[0,.25,.3]],
+    note:"Il colore base con due neutri della sua stessa tinta, uno chiaro e uno scuro: sobria, molto usata in fotografia e negli interni."},
+};
+let harmSel="compl";try{const h=localStorage.getItem("wada-harm");if(HARM[h])harmSel=h}catch(e){}
+// distanza fra un colore del libro e una posizione ideale: tinta RYB, saturazione e luminosità.
+// La tinta conta poco quando uno dei due è quasi grigio (lì la tinta non si vede)
+function harmDist(c,t){
+  const s=c.hsv[1]/100,v=c.hsv[2]/100;
+  let dh=Math.abs(c.ryb-t.ryb)%360;if(dh>180)dh=360-dh;
+  const hw=Math.min(1,3*Math.min(s,t.s));
+  return Math.hypot(2.2*dh/180*hw,s-t.s,.8*(v-t.v));
+}
+function harmonize(base,type){
+  const H=HARM[type],s=base.hsv[1]/100,v=base.hsv[2]/100;
+  const targets=H.t.map(([dh,sk,vm])=>({ryb:((base.ryb+dh)%360+360)%360,s:Math.min(1,s*(sk??1)),
+    v:Math.min(1,vm===undefined?v:vm==="tint"?v+(1-v)*.7:vm==="shade"?v*.55:vm==="tone"?v*.8:vm)}));
+  const exact=targets.map((t,k)=>k===0?base:mkColor(hsvToHex(rybToRgbHue(t.ryb),t.s,t.v),{en:`Calcolato · RYB ${r0(t.ryb)}°`}));
+  const used=new Set([base.i]),pick=[base];
+  for(const t of targets.slice(1)){let best=null,bd=1e9;
+    for(const c of C){if(used.has(c.i))continue;const d=harmDist(c,t);if(d<bd){bd=d;best=c}}
+    used.add(best.i);pick.push(best)}
+  return{targets,exact,pick};
+}
+// la palette di Wada più vicina: uguale a una combinazione del libro, o contenuta in una
+function wadaMatch(cs){const ids=cs.map(c=>c.i);
+  for(const full of [true,false])for(const n of NUMS){const s=COMBO[n];
+    if((full?s.length===ids.length:s.length>ids.length)&&ids.every(i=>s.includes(i)))return{n,full}}
+  return null}
+function wheelSVG(targets,pick){
+  const cx=70,cy=70,pt=(a,r)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)].map(x=>x.toFixed(1));
+  let seg="";
+  for(let k=0;k<12;k++){const a0=k*30-15,a1=a0+30,[x0,y0]=pt(a0,68),[x1,y1]=pt(a1,68),[x2,y2]=pt(a1,57),[x3,y3]=pt(a0,57);
+    seg+=`<path d="M${x0} ${y0}A68 68 0 0 1 ${x1} ${y1}L${x2} ${y2}A57 57 0 0 0 ${x3} ${y3}Z" fill="${hsvToHex(rybToRgbHue(k*30),.85,.92)}"/>`}
+  const rad=s=>5+48*s;
+  const lines=targets.map(t=>{const[x,y]=pt(t.ryb,55);return`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" style="stroke:var(--muted)" stroke-width="1" stroke-dasharray="2 3"/>`}).join("");
+  const ideal=targets.map(t=>{const[x,y]=pt(t.ryb,rad(t.s));return`<circle cx="${x}" cy="${y}" r="6" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/>`}).join("");
+  const dots=pick.map(c=>{const[x,y]=pt(c.ryb,rad(c.hsv[1]/100));return`<circle cx="${x}" cy="${y}" r="4.2" fill="${c.hex}" style="stroke:var(--sheet)" stroke-width="1.5"/>`}).join("");
+  return `<svg class="wheel" viewBox="0 0 140 140" role="img" aria-label="Ruota RYB: posizioni ideali e colori di Wada scelti">${seg}<circle cx="${cx}" cy="${cy}" r="56" style="fill:var(--sheet)"/>${lines}${ideal}${dots}</svg>`;
+}
+function harmHTML(c){
+  const H=HARM[harmSel],{targets,exact,pick}=harmonize(c,harmSel);
+  const kw=`h-${harmSel}-${c.no}-w`,kx=`h-${harmSel}-${c.no}-x`;
+  const gap=pick.length>1?pick.slice(1).reduce((a,b,k)=>a+dE(b,exact[k+1]),0)/(pick.length-1):0;
+  PAL[kw]={cs:pick,ref:exact,title:`${H.name} di ${c.en} · colori di Wada`,label:"Dai colori di Wada",sub:`scarto medio ΔE ${r0(gap)}`,id:`${harmSel}-${c.no}-wada`,kind:"w"};
+  PAL[kx]={cs:exact,title:`${H.name} di ${c.en} · calcolati`,label:"Calcolati esatti",sub:"ruota RYB",id:`${harmSel}-${c.no}-calc`,kind:"x"};
+  const m=wadaMatch(pick),s=r0(c.hsv[1]);
+  return `<div class="combos-head"><h3>Armonie <small>sulla ruota dei pittori (RYB)</small></h3></div>
+    <div class="harm-chips" role="group" aria-label="Tipo di armonia">${Object.entries(HARM).map(([k,h])=>`<button type="button" data-harm="${k}" aria-pressed="${k===harmSel}">${h.name}<small>${h.sub}</small></button>`).join("")}</div>
+    <div class="harm-body">
+      <figure>${wheelSVG(targets,pick)}<figcaption>○ posizione ideale · ● colore di Wada<br>dal centro al bordo: saturazione</figcaption></figure>
+      <div class="harm-text">
+        <p>${H.note}</p>
+        <p>Saturazione e luminosità seguono ${esc(c.en)} (S ${s}%, B ${r0(c.hsv[2])}%), così la palette resta sullo stesso tono${harmSel==="mono"||harmSel==="neutri"?" e varia solo dove la regola lo chiede":""}. Fra i 159 colori del libro scelgo i più vicini per tinta, saturazione e luminosità; ΔE dice quanto si discostano da quelli calcolati.</p>
+        ${s<12&&harmSel!=="mono"&&harmSel!=="neutri"?`<p class="warn">${esc(c.en)} è quasi neutro (saturazione ${s}%): le armonie di tinta danno colori molto spenti. Per questo colore sono più utili Monocromatica e Tono su tono.</p>`:""}
+        ${m?`<p class="hit">${m.full?"Questa palette è anche":"Questi colori stanno tutti anche"} nella <a href="#combinazione-${m.n}">combinazione N° ${pad(m.n)}</a> di Wada.</p>`:""}
+      </div>
+    </div>
+    <div class="combos">${paletteCard(kw,c.i)}${paletteCard(kx,c.i)}</div>`;
+}
 
 renderIndex();route();doNearest($("#pick").value,{jump:false});
 </script>

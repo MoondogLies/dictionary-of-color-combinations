@@ -1,6 +1,6 @@
 # Dizionario delle combinazioni di colori
 
-Le 348 combinazioni di colori di Sanzo Wada (*A Dictionary of Color Combinations*, 配色事典): scegli un colore e vedi tutte le palette che lo contengono, con i codici da copiare e le proporzioni d'uso per grafica e fotografia.
+Le 348 combinazioni di colori di Sanzo Wada (*A Dictionary of Color Combinations*, 配色事典): scegli un colore e vedi tutte le palette che lo contengono, le sue armonie sulla ruota dei pittori, i codici da copiare e le proporzioni d'uso per grafica e fotografia.
 
 <a href="https://github.com/MoondogLies/dictionary-of-color-combinations/archive/refs/heads/main.zip"><img alt="Scarica l'app" src="https://img.shields.io/badge/Scarica_l'app-ultima_versione-233a6e?style=for-the-badge"></a>
 
@@ -13,6 +13,33 @@ Il pulsante scarica sempre l'ultima versione su `main`, come file .zip. Estrai l
 - **Ricerca**: per nome inglese, kanji, kana, numero o HEX. **Più vicino a** trova i tre colori del libro più simili a un colore qualsiasi (distanza ΔE in Lab).
 - **Tutte le combinazioni**: le 348 palette nell'ordine del libro.
 - **Link diretti**: `#colore-114` apre un colore, `#combinazione-42` una combinazione.
+
+## Armonie
+
+Nella scheda di ogni colore, sopra le combinazioni di Wada, ci sono nove armonie costruite sulla **ruota dei pittori (RYB, Itten)**, dove i complementari sono rosso–verde, giallo–viola e blu–arancio:
+
+| Armonia | Posizioni sulla ruota | Colori |
+|---|---|---|
+| Complementari | 0°, 180° | 2 |
+| Complementari divisi | 0°, 150°, 210° | 3 |
+| Adiacenti (analoghi) | 0°, −30°, +30° | 3 |
+| Adiacenti con accento | 0°, −30°, +30°, 180° | 4 |
+| Triade | 0°, 120°, 240° | 3 |
+| Quadrato (ortogonali) | 0°, 90°, 180°, 270° | 4 |
+| Rettangolo (doppio complementare) | 0°, 60°, 180°, 240° | 4 |
+| Monocromatica | stessa tinta: più chiara e meno satura, più scura, più spenta | 4 |
+| Tono su tono e neutri | stessa tinta, un neutro chiaro e uno scuro | 3 |
+
+**La saturazione conta.** Le posizioni ideali hanno la saturazione e la luminosità (HSB) del colore scelto, così un colore spento dà un'armonia spenta e uno vivo un'armonia viva; monocromatica e neutri le variano secondo la loro regola. Se il colore è quasi neutro, la scheda avverte che le armonie di tinta danno colori molto spenti.
+
+Ogni armonia si vede in due versioni affiancate:
+
+- **Dai colori di Wada**: per ogni posizione, il colore del libro più vicino per tinta RYB, saturazione e luminosità (la tinta pesa meno quando i colori sono quasi grigi). Accanto a ogni colore, ΔE dice quanto si discosta da quello calcolato. Se la palette coincide con una combinazione del libro, o vi è contenuta, la scheda lo dice e la collega.
+- **Calcolati esatti**: i colori nelle posizioni ideali, fuori dal libro, con CMYK calcolato.
+
+Una piccola ruota mostra le posizioni ideali (cerchi vuoti) e i colori di Wada scelti (punti pieni); la distanza dal centro è la saturazione. Le palette delle armonie hanno le stesse funzioni di quelle del libro: proporzioni, anteprime e copia con percentuali e saturazione.
+
+La corrispondenza fra ruota RYB e tinte RGB è lineare a tratti (rosso 0°, arancio 60°, giallo 120°, verde 180°, blu 240°, viola 300°), come nelle ruote "artistiche" degli strumenti di grafica.
 
 ## Proporzioni
 
