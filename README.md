@@ -27,10 +27,12 @@ Nella scheda di ogni colore, sopra le combinazioni di Wada, ci sono nove armonie
 | Triade | 0°, 120°, 240° | 3 |
 | Quadrato (ortogonali) | 0°, 90°, 180°, 270° | 4 |
 | Rettangolo (doppio complementare) | 0°, 60°, 180°, 240° | 4 |
-| Monocromatica | stessa tinta: più chiara e meno satura, più scura, più spenta | 4 |
+| Monocromatica | stessa tinta, una scala dal chiaro allo scuro | da 2 a 6, a scelta |
 | Tono su tono e neutri | stessa tinta, un neutro chiaro e uno scuro | 3 |
 
-**La saturazione conta.** Le posizioni ideali hanno la saturazione e la luminosità (HSB) del colore scelto, così un colore spento dà un'armonia spenta e uno vivo un'armonia viva; monocromatica e neutri le variano secondo la loro regola. Se il colore è quasi neutro, la scheda avverte che le armonie di tinta danno colori molto spenti.
+**La saturazione conta.** Le posizioni ideali hanno la saturazione e la luminosità (HSB) del colore scelto, così un colore spento dà un'armonia spenta e uno vivo un'armonia viva; monocromatica e neutri le variano secondo la loro regola.
+
+**Monocromatica**: si scelgono da 2 a 6 colori. Il colore scelto è uno dei gradini di una scala della stessa tinta: verso il chiaro la saturazione cala (come aggiungere bianco), verso lo scuro resta piena (come aggiungere nero). I gradini si dividono fra chiaro e scuro in proporzione allo spazio che il colore ha da ciascun lato, quindi il bianco ha solo gradini scuri e il nero solo chiari. Se il colore è quasi neutro, la scheda avverte che le armonie di tinta danno colori molto spenti.
 
 Ogni armonia si vede in due versioni affiancate:
 
@@ -51,6 +53,8 @@ Il pulsante **Proporzioni** su ogni combinazione calcola quanto usare di ogni co
 | 60-30-10 | 70 / 30 | 60 / 30 / 10 | 60 / 25 / 10 / 5 |
 | Sezione aurea | 62 / 38 | 50 / 31 / 19 | 44 / 27 / 17 / 10 |
 | Peso visivo (Itten) | calcolata per ogni palette | | |
+
+Le palette monocromatiche da 5 e 6 colori hanno anche le loro proporzioni: Wada 50 / 25 / 13 / 8 / 4 e 46 / 24 / 13 / 8 / 6 / 3, 60-30-10 50 / 20 / 12 / 8 / 6 / 4 a 6 colori, e la sezione aurea con lo stesso rapporto 0,618. I colori in più fanno da supporto; nell'esempio del kimono sono l'obiage (la sciarpa dell'obi) e, a 6 colori, l'haori separato dal kimono.
 
 - **Wada**: nel capitolo *彩色の量と配色* del libro Wada scrive che le aree uguali dei campioni vanno evitate nell'uso reale, con l'esempio del kimono (kimono e haori, poi obi, poi il colletto in quantità minima). La gerarchia è sua; le percentuali sono una nostra traduzione in numeri.
 - **Peso visivo**: il contrasto di quantità di Goethe e Itten. L'area di ogni colore è inversa al suo peso, calcolato da luminosità e saturazione, così nessun colore prevale.

@@ -134,6 +134,8 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);fon
 .harm-body figcaption{font-size:.7rem;color:var(--muted);line-height:1.35}
 .harm-text{font-size:.86rem;color:var(--muted);display:flex;flex-direction:column;gap:8px;min-width:0;max-width:65ch}
 .harm-text p{margin:0}
+.harm-count{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.harm-count span{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .harm-text .warn{color:var(--warn)}
 .harm-text .hit{color:var(--ink)}
 .harm-text a{color:var(--accent)}
@@ -371,7 +373,7 @@ function syncChips(){document.querySelectorAll(".chip").forEach(b=>b.setAttribut
 // ---------- combinazione ----------
 function paletteCard(key,me){
   const P0=PAL[key],cs=P0.cs,id=P0.kind==="b"?`cb-${P0.n}`:`hb-${P0.kind}`;
-  const extra=(c,k)=>P0.kind==="w"&&k>0?`<em>ΔE ${r0(dE(c,P0.ref[k]))}</em>`:"";
+  const extra=(c,k)=>P0.kind==="w"&&P0.ref[k]!==c?`<em>ΔE ${r0(dE(c,P0.ref[k]))}</em>`:"";
   return `<article class="combo${P0.kind==="b"&&focusCombo===P0.n?" focus":""}${P0.kind!=="b"?" gen":""}" id="${id}">
     <div class="strip">${cs.map(c=>`<button type="button" class="sw${c.i===me&&me>=0?" me":""}"${c.i>=0?` data-i="${c.i}" aria-label="Apri ${esc(c.en)}"`:` tabindex="-1" aria-hidden="true"`} style="background:${c.hex};color:${ink(c)}"><span>${c.hex}</span></button>`).join("")}</div>
     <div class="meta"><span class="num">${esc(P0.label)}<small>${esc(P0.sub)}</small></span>
@@ -464,8 +466,10 @@ function doSearch(q){
 // ---------- eventi ----------
 document.addEventListener("click",e=>{
   if(e.target.closest("#pov"))return;
-  const t=e.target.closest("[data-i],[data-val],[data-copy],[data-size],[data-prop],[data-harm],#tab-colori,#tab-tutte,#rnd");if(!t)return;
+  const t=e.target.closest("[data-i],[data-val],[data-copy],[data-size],[data-prop],[data-harm],[data-mono],#tab-colori,#tab-tutte,#rnd");if(!t)return;
   if(t.dataset.prop){openProp(t.dataset.prop,t);return}
+  if(t.dataset.mono){monoN=+t.dataset.mono;try{localStorage.setItem("wada-mono",monoN)}catch(_){}
+    $("#harm").innerHTML=harmHTML(C[sel]);const b=document.querySelector(`[data-mono="${monoN}"]`);if(b)b.focus();return}
   if(t.dataset.harm){harmSel=t.dataset.harm;try{localStorage.setItem("wada-harm",harmSel)}catch(_){}
     $("#harm").innerHTML=harmHTML(C[sel]);const b=document.querySelector(`[data-harm="${harmSel}"]`);if(b)b.focus();return}
   if(t.id==="tab-colori"){setTab("colori");history.replaceState(null,"",`#colore-${sel+1}`);return}
@@ -491,19 +495,21 @@ function round100(v){const f=v.map(Math.floor);let r=100-f.reduce((a,b)=>a+b,0);
   v.map((x,k)=>[x-f[k],k]).sort((a,b)=>b[0]-a[0]).forEach(([,k])=>{if(r>0){f[k]++;r--}});return f}
 const chroma=c=>Math.hypot(c.lab[1],c.lab[2]);
 const RULES={
-  wada:{name:"Wada",sub:"grande · medio · piccolo",p:{2:[75,25],3:[65,27,8],4:[55,27,13,5]},
+  wada:{name:"Wada",sub:"grande · medio · piccolo",p:{2:[75,25],3:[65,27,8],4:[55,27,13,5],5:[50,25,13,8,4],6:[46,24,13,8,6,3]},
     note:"Dal capitolo 彩色の量と配色 del libro: le aree uguali dei campioni vanno evitate nell'uso reale. L'esempio è il kimono: kimono e haori la parte più grande, poi l'obi, il colletto (han-eri) in quantità minima."},
-  r631:{name:"60-30-10",sub:"dominante · secondario · accento",p:{2:[70,30],3:[60,30,10],4:[60,25,10,5]},
+  r631:{name:"60-30-10",sub:"dominante · secondario · accento",p:{2:[70,30],3:[60,30,10],4:[60,25,10,5],5:[55,20,12,8,5],6:[50,20,12,8,6,4]},
     note:"La regola più usata in grafica, web e interni: un colore domina, uno lo sostiene, l'accento si usa poco e attira l'occhio."},
   aurea:{name:"Sezione aurea",sub:"rapporto 1 : 0,618",p:{},
     note:"Ogni colore occupa 0,618 dell'area del precedente. Più morbida di 60-30-10, adatta a impaginazione e fotografia."},
   itten:{name:"Peso visivo",sub:"contrasto di quantità (Itten)",p:null,
     note:"Goethe e Itten: un colore chiaro e saturo pesa più di uno scuro, quindi gli serve meno area (giallo : viola = 1 : 3). Qui l'area è inversa al peso calcolato da luminosità e saturazione, e i ruoli seguono il calcolo: è una composizione in equilibrio, senza un vero accento."}
 };
-for(const n of [2,3,4]){const w=[...Array(n)].map((_,k)=>Math.pow(.618,k)),s=w.reduce((a,b)=>a+b);RULES.aurea.p[n]=round100(w.map(x=>x/s*100))}
-const ROLEKEYS={2:[0,1],3:[0,1,3],4:[0,1,2,3]};
+for(const n of [2,3,4,5,6]){const w=[...Array(n)].map((_,k)=>Math.pow(.618,k)),s=w.reduce((a,b)=>a+b);RULES.aurea.p[n]=round100(w.map(x=>x/s*100))}
+const ROLEKEYS={2:[0,1],3:[0,1,3],4:[0,1,2,3],5:[0,1,2,2,3],6:[0,1,2,2,2,3]};
 const ROLE=["Dominante","Secondario","Supporto","Accento"];
-const WADA={2:["kimono, haori","obi"],3:["kimono, haori","obi","han-eri (colletto)"],4:["kimono, haori","obi","obijime (cordone)","han-eri (colletto)"]};
+const WADA={2:["kimono, haori","obi"],3:["kimono, haori","obi","han-eri (colletto)"],4:["kimono, haori","obi","obijime (cordone)","han-eri (colletto)"],
+  5:["kimono, haori","obi","obiage (sciarpa dell'obi)","obijime (cordone)","han-eri (colletto)"],
+  6:["kimono","haori","obi","obiage (sciarpa dell'obi)","obijime (cordone)","han-eri (colletto)"]};
 const USE_G=["sfondi, grandi superfici, margini","blocchi, immagini, titoli, sezioni","icone, bordi, testo secondario","pulsanti, link, evidenziazioni"];
 const USE_F=["sfondo, cielo, pareti, ambiente","piano o terreno, abiti, oggetti grandi","dettagli di scena, oggetti di contorno","soggetto, punto focale"];
 const vweight=c=>Math.max(.2,(c.lab[0]/100)*(.7+chroma(c)/200));
@@ -536,7 +542,8 @@ function svgGraphic(cs,p){
   const secW=Math.round(p[1]/100*W),rx=secW,rw=W-secW;
   let out=`<rect width="${W}" height="${H}" fill="${dom.hex}"/><rect width="${secW}" height="${H}" fill="${cs[1].hex}"/>`;
   let bottom=H;
-  if(n===4){const h=p[2]/100*A/rw;bottom=H-h;out+=`<rect x="${rx}" y="${(H-h).toFixed(1)}" width="${rw}" height="${h.toFixed(1)}" fill="${cs[2].hex}"/>`}
+  // i colori di supporto (dal 3° al penultimo): fasce in basso nella colonna di destra, una sopra l'altra
+  for(let k=2;k<n-1;k++){const h=p[k]/100*A/rw;bottom-=h;out+=`<rect x="${rx}" y="${bottom.toFixed(1)}" width="${rw}" height="${(h+.5).toFixed(1)}" fill="${cs[k].hex}"/>`}
   // testo: il colore della palette più leggibile sul dominante
   const tc=bestText(cs).c;
   const tx=rx+16,tw=rw-32;
@@ -551,10 +558,12 @@ function svgPhoto(cs,p){
   const W=320,H=200,A=W*H,n=cs.length;
   const gh=p[1]/100*H,gy=H-gh;
   let out=`<rect width="${W}" height="${H}" fill="${cs[0].hex}"/>`;
-  let top=gy;
-  if(n===4){const h=p[2]/100*H,amp=Math.min(h*.6,14),pts=[];
-    for(let x=0;x<=W;x+=8)pts.push(`${x},${(gy-h-amp*Math.sin(x/W*Math.PI*4)).toFixed(1)}`);
-    out+=`<polygon points="0,${gy} ${pts.join(" ")} ${W},${gy}" fill="${cs[2].hex}"/>`;top=gy-h}
+  // i colori di supporto: piani di scena ondulati sopra il terreno, dal più vicino al più lontano
+  const bands=[];let base=gy;
+  for(let k=2;k<n-1;k++){const h=p[k]/100*H,amp=Math.min(h*.6,14),ph=k*1.3,pts=[];
+    for(let x=0;x<=W;x+=8)pts.push(`${x},${(base-h-amp*Math.sin(x/W*Math.PI*4+ph)).toFixed(1)}`);
+    bands.push(`<polygon points="0,${base.toFixed(1)} ${pts.join(" ")} ${W},${base.toFixed(1)}" fill="${cs[k].hex}"/>`);base-=h}
+  out+=bands.reverse().join("");
   out+=`<rect y="${gy.toFixed(1)}" width="${W}" height="${(gh+1).toFixed(1)}" fill="${cs[1].hex}"/>`;
   if(n>=3){const a=p[n-1]/100*A,r=Math.sqrt(a/Math.PI);
     const cx=Math.min(W*2/3,W-r-4),cy=Math.max(r+4,Math.min(gy-r*.35,H-r-4));
@@ -590,8 +599,8 @@ function renderProp(){
   $("#pnote").textContent=R.note;
   $("#pbar").innerHTML=cs.map((c,k)=>`<div style="flex:0 0 ${p[k]}%;background:${c.hex};color:${ink(c)}" title="${esc(c.en)} ${p[k]}%">${p[k]}%</div>`).join("");
   $("#pprev").className="pprev"+(P.gray?" gray":"");
-  $("#pprev").innerHTML=`<figure>${svgGraphic(cs,p)}<figcaption>Grafica: sfondo, colonna, ${n===4?"fascia, ":""}${n>=3?"pulsante":"testo"}</figcaption></figure>
-    <figure>${svgPhoto(cs,p)}<figcaption>Fotografia: ambiente, piano${n===4?", scena":""}${n>=3?", soggetto":""}</figcaption></figure>`;
+  $("#pprev").innerHTML=`<figure>${svgGraphic(cs,p)}<figcaption>Grafica: sfondo, colonna, ${n>=4?(n>4?"fasce, ":"fascia, "):""}${n>=3?"pulsante":"testo"}</figcaption></figure>
+    <figure>${svgPhoto(cs,p)}<figcaption>Fotografia: ambiente, piano${n>=4?(n>4?", piani di scena":", scena"):""}${n>=3?", soggetto":""}</figcaption></figure>`;
   $("#proles").innerHTML=cs.map((c,k)=>{const rk=keys[k];return `<div class="prole">
     <div class="sw" style="background:${c.hex}"></div>
     <div class="info"><div class="role">${ROLE[rk]}${P.rule==="wada"?`<small>${WADA[n][k]}</small>`:""}${P.rule==="itten"?`<small>peso ${vweight(c).toFixed(2)}</small>`:""}</div>
@@ -644,12 +653,25 @@ const HARM={
     note:"Quattro colori a 90° l'uno dall'altro, cioè due coppie di complementari. Ricca: va dosata con un dominante chiaro."},
   rect:{name:"Rettangolo",sub:"doppio complementare",t:[[0],[60],[180],[240]],
     note:"Due coppie di complementari vicine (0°, 60°, 180°, 240°): ricca come il quadrato ma più controllabile."},
-  mono:{name:"Monocromatica",sub:"stessa tinta",t:[[0],[0,.4,"tint"],[0,1.1,"shade"],[0,.6,"tone"]],
-    note:"Una sola tinta: il colore base, una versione più chiara e meno satura, una più scura e una più spenta. Elegante e sicura; il contrasto viene solo da chiaro e scuro."},
+  mono:{name:"Monocromatica",sub:"stessa tinta",t:null,
+    note:"Una sola tinta in una scala dal chiaro allo scuro: verso il chiaro la saturazione cala (come aggiungere bianco), verso lo scuro resta piena (come aggiungere nero). Elegante e sicura; il contrasto viene solo da chiaro e scuro."},
   neutri:{name:"Tono su tono e neutri",sub:"tinta smorzata",t:[[0],[0,.18,.93],[0,.25,.3]],
     note:"Il colore base con due neutri della sua stessa tinta, uno chiaro e uno scuro: sobria, molto usata in fotografia e negli interni."},
 };
 let harmSel="compl";try{const h=localStorage.getItem("wada-harm");if(HARM[h])harmSel=h}catch(e){}
+let monoN=4;try{const k=+localStorage.getItem("wada-mono");if(k>=2&&k<=6)monoN=k}catch(e){}
+// monocromatica di n colori: il colore base e n−1 gradini su una scala u da −1 (più scuro) a +1 (più chiaro).
+// I gradini si dividono fra chiaro e scuro in proporzione allo spazio che il colore ha da ciascun lato:
+// verso il chiaro conta quanto può schiarire o perdere saturazione, verso lo scuro quanto può scurire.
+// Così il bianco ha solo gradini scuri, il nero solo chiari; su ogni lato i gradini sono equidistanti
+function monoTargets(base,n){
+  const s=base.hsv[1]/100,v=base.hsv[2]/100,m=n-1;
+  const ru=Math.max(1-v,.65*s),rd=v;
+  const up=ru<.03?0:rd<.03?m:Math.round(m*ru/(ru+rd)),down=m-up;
+  const us=[...[...Array(up)].map((_,k)=>(k+1)/up),...[...Array(down)].map((_,k)=>-(k+1)/down)];
+  const step=u=>u>0?{s:s*(1-.65*u),v:v+(1-v)*.85*u}:{s:Math.min(1,s*(1+.15*-u)),v:v*(1-.62*-u)};
+  return [{base:true,u:0,s,v},...us.map(u=>({u,...step(u)}))].sort((a,b)=>b.u-a.u).map(t=>({...t,ryb:base.ryb}));
+}
 // distanza fra un colore del libro e una posizione ideale: tinta RYB, saturazione e luminosità.
 // La tinta conta poco quando uno dei due è quasi grigio (lì la tinta non si vede)
 function harmDist(c,t){
@@ -660,13 +682,13 @@ function harmDist(c,t){
 }
 function harmonize(base,type){
   const H=HARM[type],s=base.hsv[1]/100,v=base.hsv[2]/100;
-  const targets=H.t.map(([dh,sk,vm])=>({ryb:((base.ryb+dh)%360+360)%360,s:Math.min(1,s*(sk??1)),
-    v:Math.min(1,vm===undefined?v:vm==="tint"?v+(1-v)*.7:vm==="shade"?v*.55:vm==="tone"?v*.8:vm)}));
-  const exact=targets.map((t,k)=>k===0?base:mkColor(hsvToHex(rybToRgbHue(t.ryb),t.s,t.v),{en:`Calcolato · RYB ${r0(t.ryb)}°`}));
-  const used=new Set([base.i]),pick=[base];
-  for(const t of targets.slice(1)){let best=null,bd=1e9;
+  const targets=type==="mono"?monoTargets(base,monoN):H.t.map(([dh,sk,vm],k)=>({base:k===0,ryb:((base.ryb+dh)%360+360)%360,s:Math.min(1,s*(sk??1)),
+    v:Math.min(1,vm===undefined?v:vm)}));
+  const exact=targets.map(t=>t.base?base:mkColor(hsvToHex(rybToRgbHue(t.ryb),t.s,t.v),{en:`Calcolato · RYB ${r0(t.ryb)}°`}));
+  const used=new Set([base.i]);
+  const pick=targets.map(t=>{if(t.base)return base;let best=null,bd=1e9;
     for(const c of C){if(used.has(c.i))continue;const d=harmDist(c,t);if(d<bd){bd=d;best=c}}
-    used.add(best.i);pick.push(best)}
+    used.add(best.i);return best});
   return{targets,exact,pick};
 }
 // la palette di Wada più vicina: uguale a una combinazione del libro, o contenuta in una
@@ -687,16 +709,18 @@ function wheelSVG(targets,pick){
 }
 function harmHTML(c){
   const H=HARM[harmSel],{targets,exact,pick}=harmonize(c,harmSel);
-  const kw=`h-${harmSel}-${c.no}-w`,kx=`h-${harmSel}-${c.no}-x`;
-  const gap=pick.length>1?pick.slice(1).reduce((a,b,k)=>a+dE(b,exact[k+1]),0)/(pick.length-1):0;
-  PAL[kw]={cs:pick,ref:exact,title:`${H.name} di ${c.en} · colori di Wada`,label:"Dai colori di Wada",sub:`scarto medio ΔE ${r0(gap)}`,id:`${harmSel}-${c.no}-wada`,kind:"w"};
-  PAL[kx]={cs:exact,title:`${H.name} di ${c.en} · calcolati`,label:"Calcolati esatti",sub:"ruota RYB",id:`${harmSel}-${c.no}-calc`,kind:"x"};
+  const tag=harmSel==="mono"?`mono${monoN}`:harmSel,kw=`h-${tag}-${c.no}-w`,kx=`h-${tag}-${c.no}-x`;
+  const others=pick.map((b,k)=>[b,exact[k]]).filter(([b,x])=>b!==x);
+  const gap=others.length?others.reduce((a,[b,x])=>a+dE(b,x),0)/others.length:0;
+  PAL[kw]={cs:pick,ref:exact,title:`${H.name}${harmSel==="mono"?` a ${monoN} colori`:""} di ${c.en} · colori di Wada`,label:"Dai colori di Wada",sub:`scarto medio ΔE ${r0(gap)}`,id:`${tag}-${c.no}-wada`,kind:"w"};
+  PAL[kx]={cs:exact,title:`${H.name}${harmSel==="mono"?` a ${monoN} colori`:""} di ${c.en} · calcolati`,label:"Calcolati esatti",sub:"ruota RYB",id:`${tag}-${c.no}-calc`,kind:"x"};
   const m=wadaMatch(pick),s=r0(c.hsv[1]);
   return `<div class="combos-head"><h3>Armonie <small>sulla ruota dei pittori (RYB)</small></h3></div>
     <div class="harm-chips" role="group" aria-label="Tipo di armonia">${Object.entries(HARM).map(([k,h])=>`<button type="button" data-harm="${k}" aria-pressed="${k===harmSel}">${h.name}<small>${h.sub}</small></button>`).join("")}</div>
     <div class="harm-body">
       <figure>${wheelSVG(targets,pick)}<figcaption>○ posizione ideale · ● colore di Wada<br>dal centro al bordo: saturazione</figcaption></figure>
       <div class="harm-text">
+        ${harmSel==="mono"?`<div class="harm-count"><span id="monolab">Colori</span><div class="seg" role="group" aria-labelledby="monolab">${[2,3,4,5,6].map(k=>`<button type="button" data-mono="${k}" aria-pressed="${k===monoN}">${k}</button>`).join("")}</div></div>`:""}
         <p>${H.note}</p>
         <p>Saturazione e luminosità seguono ${esc(c.en)} (S ${s}%, B ${r0(c.hsv[2])}%), così la palette resta sullo stesso tono${harmSel==="mono"||harmSel==="neutri"?" e varia solo dove la regola lo chiede":""}. Fra i 159 colori del libro scelgo i più vicini per tinta, saturazione e luminosità; ΔE dice quanto si discostano da quelli calcolati.</p>
         ${s<12&&harmSel!=="mono"&&harmSel!=="neutri"?`<p class="warn">${esc(c.en)} è quasi neutro (saturazione ${s}%): le armonie di tinta danno colori molto spenti. Per questo colore sono più utili Monocromatica e Tono su tono.</p>`:""}
