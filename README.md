@@ -10,7 +10,8 @@ Il pulsante scarica sempre l'ultima versione su `main`, come file .zip. Estrai l
 
 - **Per colore**: i 159 colori del libro, divisi nelle sei famiglie dell'indice (rossi e porpora, gialli e bruni, verdi, blu, viola, bianco-grigi-nero). Cliccando un colore si apre la sua scheda: nome giapponese con la lettura in kana, nome inglese, codici e tutte le combinazioni che lo contengono, filtrabili per 2, 3 o 4 colori.
 - **Codici**: HEX, RGB, CMYK (il valore stampato nel libro), HSL, HSB, Lab, LCH, RGB %, Swift e Kotlin, ognuno con il suo pulsante di copia, più il contrasto WCAG su bianco e su nero.
-- **Ricerca**: per nome inglese, kanji, kana, numero o HEX. **Più vicino a** trova i tre colori del libro più simili a un colore qualsiasi (distanza ΔE in Lab).
+- **Ricerca**: per nome inglese, kanji, kana o numero.
+- **Colore scelto**: un colore qualsiasi, anche fuori dal libro, preso dal selettore **Più vicino a**, scritto come HEX (anche nella ricerca) o **cliccato sulla ruota** delle armonie (l'angolo è la tinta, la distanza dal centro la saturazione, il cursore sotto la ruota la luminosità). Si apre la sua scheda con tutti i codici (il CMYK è calcolato), i tre colori del libro più simili (distanza ΔE in Lab) e le combinazioni di Wada del più vicino. Il link `#scelto-2f6b8a` riapre lo stesso colore.
 - **Tutte le combinazioni**: le 348 palette nell'ordine del libro.
 - **Link diretti**: `#colore-114` apre un colore, `#combinazione-42` una combinazione.
 
@@ -34,10 +35,10 @@ Nella scheda di ogni colore, sopra le combinazioni di Wada, ci sono nove armonie
 
 **Monocromatica**: si scelgono da 2 a 6 colori. Il colore scelto è uno dei gradini di una scala della stessa tinta: verso il chiaro la saturazione cala (come aggiungere bianco), verso lo scuro resta piena (come aggiungere nero). I gradini si dividono fra chiaro e scuro in proporzione allo spazio che il colore ha da ciascun lato, quindi il bianco ha solo gradini scuri e il nero solo chiari. Se il colore è quasi neutro, la scheda avverte che le armonie di tinta danno colori molto spenti.
 
-Ogni armonia si vede in due versioni affiancate:
+Il colore di partenza è quello scelto, anche se non è nel libro. Ogni armonia si vede in due versioni affiancate:
 
-- **Dai colori di Wada**: per ogni posizione, il colore del libro più vicino per tinta RYB, saturazione e luminosità (la tinta pesa meno quando i colori sono quasi grigi). Accanto a ogni colore, ΔE dice quanto si discosta da quello calcolato. Se la palette coincide con una combinazione del libro, o vi è contenuta, la scheda lo dice e la collega.
-- **Calcolati esatti**: i colori nelle posizioni ideali, fuori dal libro, con CMYK calcolato.
+- **Dai colori di Wada**: parte dal colore del libro più vicino a quello scelto (ΔE in Lab); per ogni altra posizione, il colore del libro più vicino per tinta RYB, saturazione e luminosità (la tinta pesa meno quando i colori sono quasi grigi). Accanto a ogni colore, ΔE dice quanto si discosta da quello calcolato. Se la palette coincide con una combinazione del libro, o vi è contenuta, la scheda lo dice e la collega.
+- **Calcolati esatti**: partono esattamente dal colore scelto; gli altri colori sono nelle posizioni ideali, fuori dal libro, con CMYK calcolato.
 
 Una piccola ruota mostra le posizioni ideali (cerchi vuoti) e i colori di Wada scelti (punti pieni); la distanza dal centro è la saturazione. Le palette delle armonie hanno le stesse funzioni di quelle del libro: proporzioni, anteprime e copia con percentuali e saturazione.
 

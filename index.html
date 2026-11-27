@@ -130,7 +130,13 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);fon
 .harm-body{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start;margin-bottom:14px}
 @media (max-width:520px){.harm-body{grid-template-columns:minmax(0,1fr)}.harm-body figure{max-width:180px}}
 .harm-body figure{margin:0;display:flex;flex-direction:column;gap:6px}
-.wheel{width:100%;height:auto;max-width:150px;display:block}
+.wheel{width:100%;height:auto;max-width:150px;display:block;cursor:crosshair}
+.wheel-v{display:flex;flex-direction:column;gap:2px;font-size:.72rem;color:var(--muted);max-width:150px}
+.wheel-v span{display:flex;justify-content:space-between}
+.wheel-v output{font-family:var(--f-mono)}
+.wheel-v input{width:100%;margin:0;accent-color:var(--accent)}
+.hero .hexbig{font-family:var(--f-mono);letter-spacing:.02em}
+.hero .idx a{color:inherit;text-decoration:underline;cursor:pointer}
 .harm-body figcaption{font-size:.7rem;color:var(--muted);line-height:1.35}
 .harm-text{font-size:.86rem;color:var(--muted);display:flex;flex-direction:column;gap:8px;min-width:0;max-width:65ch}
 .harm-text p{margin:0}
@@ -335,7 +341,7 @@ function book(n){const k=String(n);
   return k}
 
 function codes(c){const[r,g,b]=c.rgb,[h,s,l]=c.hsl,[hh,ss,vv]=c.hsv,[L,A,B]=c.lab,ch=Math.hypot(A,B),hu=(Math.atan2(B,A)*180/Math.PI+360)%360;
-  return [["HEX",c.hex],["RGB",`rgb(${r}, ${g}, ${b})`],["CMYK",`C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}`],["HSL",`hsl(${r0(h)}, ${r0(s)}%, ${r0(l)}%)`],
+  return [["HEX",c.hex],["RGB",`rgb(${r}, ${g}, ${b})`],[c.cmykCalc?"CMYK ≈":"CMYK",`C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}`],["HSL",`hsl(${r0(h)}, ${r0(s)}%, ${r0(l)}%)`],
     ["HSB",`${r0(hh)}°, ${r0(ss)}%, ${r0(vv)}%`],["Lab",`lab(${r1(L)} ${r1(A)} ${r1(B)})`],["LCH",`lch(${r1(L)} ${r1(ch)} ${r1(hu)})`],
     ["RGB %",`${r1(r/2.55)}%, ${r1(g/2.55)}%, ${r1(b/2.55)}%`],["Swift",`UIColor(red: ${(r/255).toFixed(3)}, green: ${(g/255).toFixed(3)}, blue: ${(b/255).toFixed(3)}, alpha: 1)`],
     ["Kotlin",`Color(0xFF${c.hex.slice(1)})`]]}
@@ -369,6 +375,11 @@ async function copy(text,btn,label){
 
 // ---------- stato ----------
 let sel=null, sizeFilter=0, allSize=0, focusCombo=null;
+// il colore di partenza: uno dei 159 del libro (sel) oppure un colore scelto liberamente (free)
+let free=null;
+const cur=()=>free||C[sel];
+const nearestBook=c=>c.i>=0?c:nearest(c.hex)[0].c;
+const baseName=c=>c.i>=0?c.en:`${c.hex} (colore scelto)`;
 
 // ---------- indice ----------
 function renderIndex(){
@@ -380,14 +391,14 @@ function renderIndex(){
       `</div></div>`)}
   $("#index").innerHTML=out.join("");
 }
-function syncChips(){document.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===sel)))}
+function syncChips(){document.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(!free&&+b.dataset.i===sel)))}
 
 // ---------- combinazione ----------
 function paletteCard(key,me){
   const P0=PAL[key],cs=P0.cs,id=P0.kind==="b"?`cb-${P0.n}`:`hb-${P0.kind}`;
   const extra=(c,k)=>P0.kind==="w"&&P0.ref[k]!==c?`<em>ΔE ${r0(dE(c,P0.ref[k]))}</em>`:"";
   return `<article class="combo${P0.kind==="b"&&focusCombo===P0.n?" focus":""}${P0.kind!=="b"?" gen":""}" id="${id}">
-    <div class="strip">${cs.map(c=>`<button type="button" class="sw${c.i===me&&me>=0?" me":""}"${c.i>=0?` data-i="${c.i}" aria-label="Apri ${esc(c.en)}"`:` tabindex="-1" aria-hidden="true"`} style="background:${c.hex};color:${ink(c)}"><span>${c.hex}</span></button>`).join("")}</div>
+    <div class="strip">${cs.map(c=>`<button type="button" class="sw${(typeof me==="object"?c===me:c.i===me&&me>=0)?" me":""}"${c.i>=0?` data-i="${c.i}" aria-label="Apri ${esc(c.en)}"`:` tabindex="-1" aria-hidden="true"`} style="background:${c.hex};color:${ink(c)}"><span>${c.hex}</span></button>`).join("")}</div>
     <div class="meta"><span class="num">${esc(P0.label)}<small>${esc(P0.sub)}</small></span>
       <span class="acts"><button class="prop-btn" type="button" data-prop="${key}">Proporzioni</button><button class="copy" type="button" data-copy="${key}" title="Copia colori, percentuali e saturazione nel formato scelto">Copia ${FORMATS[fmt][0]}</button></span></div>
     <div class="names">${cs.map((c,k)=>`<a${c.i>=0?` data-i="${c.i}"`:""}><i style="background:${c.hex}"></i>${esc(c.en)} <span>${c.jp}</span>${extra(c,k)}<code>${c.hex}</code></a>`).join("")}</div>
@@ -397,29 +408,31 @@ function fmtOptions(){return Object.entries(FORMATS).map(([k,[l]])=>`<option val
 
 // ---------- scheda ----------
 function renderDetail(){
-  const c=C[sel];
-  const list=c.combos.filter(n=>!sizeFilter||COMBO[n].length===sizeFilter);
-  const counts=[2,3,4].map(k=>c.combos.filter(n=>COMBO[n].length===k).length);
+  const c=cur(),bk=nearestBook(c),bd=dE(c,bk);
+  const list=bk.combos.filter(n=>!sizeFilter||COMBO[n].length===sizeFilter);
+  const counts=[2,3,4].map(k=>bk.combos.filter(n=>COMBO[n].length===k).length);
   const cw=ratio(c.rgb,[255,255,255]),cb=ratio(c.rgb,[0,0,0]);
   const grade=r=>r>=7?"AAA":r>=4.5?"AA":r>=3?"AA testo grande":"insufficiente";
   $("#detail").innerHTML=`<div class="card">
     <div class="hero" style="background:${c.hex};color:${ink(c)}">
-      <div class="names"><div class="kana">${c.kana}</div><p class="jp">${c.jp}</p><div class="en">${esc(c.en)}</div></div>
-      <div class="idx">Colore ${c.no}/159<br>${FAM[c.fam][1]}</div>
+      ${free?`<div class="names"><div class="kana">fuori dal libro</div><p class="jp hexbig">${c.hex}</p><div class="en">Colore scelto</div></div>
+      <div class="idx">Il più vicino nel libro<br><a data-i="${bk.i}">${esc(bk.en)} ${bk.jp}</a> · ΔE ${r1(bd)}</div>`
+      :`<div class="names"><div class="kana">${c.kana}</div><p class="jp">${c.jp}</p><div class="en">${esc(c.en)}</div></div>
+      <div class="idx">Colore ${c.no}/159<br>${FAM[c.fam][1]}</div>`}
     </div>
     <dl class="codes" style="margin:0">${codes(c).map(([k,v])=>`<div class="code"><dt>${k}</dt><dd>${esc(v)}</dd><button class="copy" type="button" data-val="${esc(v)}" data-lab="${k}">Copia</button></div>`).join("")}</dl>
     <div class="contrast"><span>Contrasto su bianco <b>${cw.toFixed(2)}:1</b><span class="pill">${grade(cw)}</span></span><span>su nero <b>${cb.toFixed(2)}:1</b><span class="pill">${grade(cb)}</span></span></div>
   </div>
   <section id="harm" aria-label="Armonie">${harmHTML(c)}</section>
   <div class="combos-head">
-    <h3>${c.combos.length} combinazioni di Wada <small>con ${esc(c.en)}</small></h3>
+    <h3>${bk.combos.length} combinazioni di Wada <small>con ${esc(bk.en)}${free?`, il colore del libro più vicino (ΔE ${r1(bd)})`:""}</small></h3>
     <div class="tools">
-      <div class="seg" id="seg">${[[0,"Tutte",c.combos.length],[2,"2",counts[0]],[3,"3",counts[1]],[4,"4",counts[2]]].map(([v,l,k])=>`<button type="button" data-size="${v}" aria-pressed="${sizeFilter===v}"${k||!v?"":" disabled"}>${l}${v?` · ${k}`:""}</button>`).join("")}</div>
+      <div class="seg" id="seg">${[[0,"Tutte",bk.combos.length],[2,"2",counts[0]],[3,"3",counts[1]],[4,"4",counts[2]]].map(([v,l,k])=>`<button type="button" data-size="${v}" aria-pressed="${sizeFilter===v}"${k||!v?"":" disabled"}>${l}${v?` · ${k}`:""}</button>`).join("")}</div>
       <select class="fmt" id="fmt" aria-label="Formato da copiare">${fmtOptions()}</select>
       <select class="fmt" id="rulesel" aria-label="Regola delle percentuali copiate">${ruleOptions()}</select>
     </div>
   </div>
-  <div class="combos">${list.length?list.map(n=>paletteCard(book(n),c.i)).join(""):`<p style="color:var(--muted)">Nessuna combinazione da ${sizeFilter} colori per questo colore.</p>`}</div>`;
+  <div class="combos">${list.length?list.map(n=>paletteCard(book(n),bk.i)).join(""):`<p style="color:var(--muted)">Nessuna combinazione da ${sizeFilter} colori per questo colore.</p>`}</div>`;
 }
 
 // ---------- tutte ----------
@@ -438,8 +451,22 @@ function setTab(t){
   if(t==="tutte")renderAll();
 }
 function select(i,{scroll=false,hash=true}={}){
-  if(sel!==i)sizeFilter=0;sel=i;focusCombo=null;setTab("colori");syncChips();renderDetail();
+  if(sel!==i||free)sizeFilter=0;sel=i;free=null;focusCombo=null;setTab("colori");syncChips();renderDetail();
   if(hash)history.replaceState(null,"",`#colore-${i+1}`);
+  if(scroll&&matchMedia("(max-width:900px)").matches)$("#detail").scrollIntoView({behavior:"smooth",block:"start"});
+}
+// apre la scheda di un colore qualsiasi, anche fuori dal libro
+function setFree(hex,{hash=true,scroll=false}={}){
+  if(!/^#[0-9a-f]{6}$/i.test(hex))return;
+  hex=hex.toUpperCase();
+  const inBook=C.find(c=>c.hex===hex);
+  if(inBook)return select(inBook.i,{hash,scroll});
+  free=mkColor(hex,{en:"Colore scelto",no:0});sizeFilter=0;focusCombo=null;
+  if(sel===null)sel=nearestBook(free).i;
+  setTab("colori");syncChips();renderDetail();
+  $("#pick").value=hex.toLowerCase();if(document.activeElement!==$("#pickhex"))$("#pickhex").value=hex.toLowerCase();
+  doNearest(hex,{jump:false});
+  if(hash)history.replaceState(null,"",`#scelto-${hex.slice(1).toLowerCase()}`);
   if(scroll&&matchMedia("(max-width:900px)").matches)$("#detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function openCombo(n){
@@ -449,6 +476,7 @@ function route(){
   const h=location.hash.slice(1);let m;
   if((m=h.match(/^colore-(\d+)$/))&&C[m[1]-1])return select(m[1]-1,{hash:false});
   if((m=h.match(/^combinazione-(\d+)$/))&&openCombo(+m[1]))return;
+  if((m=h.match(/^scelto-([0-9a-f]{6})$/i)))return setFree("#"+m[1],{hash:false});
   if(h==="combinazioni"){if(sel===null){sel=113;syncChips();renderDetail()}return setTab("tutte")}
   select(sel??113,{hash:false}); // apertura di esempio: Salvia Blue
 }
@@ -462,7 +490,7 @@ function doNearest(hex,{jump=true}={}){
   if(!/^#[0-9a-f]{6}$/i.test(hex))return;
   const r=nearest(hex).slice(0,3);
   $("#nearest").innerHTML=`Più vicini a <code>${hex.toUpperCase()}</code>: `+r.map(({c,d})=>`<a href="#colore-${c.no}" style="color:inherit"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c.hex};vertical-align:-1px"></i> ${esc(c.en)}</a> <small>ΔE ${d.toFixed(1)}</small>`).join(" · ");
-  if(jump)select(r[0].c.i);
+  if(jump)setFree(hex);
 }
 function doSearch(q){
   q=q.trim().toLowerCase();
@@ -476,14 +504,29 @@ function doSearch(q){
 }
 
 // ---------- eventi ----------
+// la ruota: tinta dall'angolo, saturazione dalla distanza dal centro, luminosità dal cursore
+document.addEventListener("click",e=>{
+  const w=e.target.closest(".wheel");if(!w)return;
+  const r=w.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*140-70,y=(e.clientY-r.top)/r.height*140-70,d=Math.hypot(x,y);
+  if(d>69)return;
+  const ryb=(Math.atan2(x,-y)*180/Math.PI+360)%360,s=d>=56?1:Math.min(1,Math.max(0,(d-5)/48));
+  const v=Math.max(.2,cur().hsv[2]/100);
+  setFree(hsvToHex(rybToRgbHue(ryb),s,v));
+});
+document.addEventListener("input",e=>{if(e.target.id==="wheelv"){const o=e.target.parentElement.querySelector("output");if(o)o.textContent=e.target.value+"%"}});
+document.addEventListener("change",e=>{
+  if(e.target.id!=="wheelv")return;
+  const c=cur();setFree(hsvToHex(c.hsv[0],c.hsv[1]/100,+e.target.value/100));
+  const s=$("#wheelv");if(s)s.focus();
+});
 document.addEventListener("click",e=>{
   if(e.target.closest("#pov"))return;
   const t=e.target.closest("[data-i],[data-val],[data-copy],[data-size],[data-prop],[data-harm],[data-mono],#tab-colori,#tab-tutte,#rnd");if(!t)return;
   if(t.dataset.prop){openProp(t.dataset.prop,t);return}
   if(t.dataset.mono){monoN=+t.dataset.mono;try{localStorage.setItem("wada-mono",monoN)}catch(_){}
-    $("#harm").innerHTML=harmHTML(C[sel]);const b=document.querySelector(`[data-mono="${monoN}"]`);if(b)b.focus();return}
+    $("#harm").innerHTML=harmHTML(cur());const b=document.querySelector(`[data-mono="${monoN}"]`);if(b)b.focus();return}
   if(t.dataset.harm){harmSel=t.dataset.harm;try{localStorage.setItem("wada-harm",harmSel)}catch(_){}
-    $("#harm").innerHTML=harmHTML(C[sel]);const b=document.querySelector(`[data-harm="${harmSel}"]`);if(b)b.focus();return}
+    $("#harm").innerHTML=harmHTML(cur());const b=document.querySelector(`[data-harm="${harmSel}"]`);if(b)b.focus();return}
   if(t.id==="tab-colori"){setTab("colori");history.replaceState(null,"",`#colore-${sel+1}`);return}
   if(t.id==="tab-tutte"){focusCombo=null;setTab("tutte");history.replaceState(null,"","#combinazioni");return}
   if(t.id==="rnd"){select(Math.floor(Math.random()*C.length),{scroll:true});return}
@@ -717,11 +760,12 @@ function harmonize(base,type){
   const targets=type==="mono"?monoTargets(base,monoN):H.t.map(([dh,sk,vm],k)=>({base:k===0,ryb:((base.ryb+dh)%360+360)%360,s:Math.min(1,s*(sk??1)),
     v:Math.min(1,vm===undefined?v:vm)}));
   const exact=targets.map(t=>t.base?base:mkColor(hsvToHex(rybToRgbHue(t.ryb),t.s,t.v),{en:`Calcolato · RYB ${r0(t.ryb)}°`}));
-  const used=new Set([base.i]);
-  const pick=targets.map(t=>{if(t.base)return base;let best=null,bd=1e9;
+  // le armonie calcolate partono dal colore scelto; quelle di Wada dal colore del libro più vicino
+  const bb=nearestBook(base),used=new Set([bb.i]);
+  const pick=targets.map(t=>{if(t.base)return bb;let best=null,bd=1e9;
     for(const c of C){if(used.has(c.i))continue;const d=harmDist(c,t);if(d<bd){bd=d;best=c}}
     used.add(best.i);return best});
-  return{targets,exact,pick};
+  return{targets,exact,pick,bb};
 }
 // la palette di Wada più vicina: uguale a una combinazione del libro, o contenuta in una
 function wadaMatch(cs){const ids=cs.map(c=>c.i);
@@ -737,29 +781,32 @@ function wheelSVG(targets,pick){
   const lines=targets.map(t=>{const[x,y]=pt(t.ryb,55);return`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" style="stroke:var(--muted)" stroke-width="1" stroke-dasharray="2 3"/>`}).join("");
   const ideal=targets.map(t=>{const[x,y]=pt(t.ryb,rad(t.s));return`<circle cx="${x}" cy="${y}" r="6" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/>`}).join("");
   const dots=pick.map(c=>{const[x,y]=pt(c.ryb,rad(c.hsv[1]/100));return`<circle cx="${x}" cy="${y}" r="4.2" fill="${c.hex}" style="stroke:var(--sheet)" stroke-width="1.5"/>`}).join("");
-  return `<svg class="wheel" viewBox="0 0 140 140" role="img" aria-label="Ruota RYB: posizioni ideali e colori di Wada scelti">${seg}<circle cx="${cx}" cy="${cy}" r="56" style="fill:var(--sheet)"/>${lines}${ideal}${dots}</svg>`;
+  return `<svg class="wheel" viewBox="0 0 140 140" role="img" aria-label="Ruota RYB: clicca per scegliere tinta e saturazione del colore di partenza">${seg}<circle cx="${cx}" cy="${cy}" r="56" style="fill:var(--sheet)"/>${lines}${ideal}${dots}</svg>`;
 }
 function harmHTML(c){
-  const H=HARM[harmSel],{targets,exact,pick}=harmonize(c,harmSel);
-  const tag=harmSel==="mono"?`mono${monoN}`:harmSel,kw=`h-${tag}-${c.no}-w`,kx=`h-${tag}-${c.no}-x`;
+  const H=HARM[harmSel],{targets,exact,pick,bb}=harmonize(c,harmSel),cid=c.i>=0?c.no:c.hex.slice(1).toLowerCase(),name=baseName(c);
+  const tag=harmSel==="mono"?`mono${monoN}`:harmSel,kw=`h-${tag}-${cid}-w`,kx=`h-${tag}-${cid}-x`;
   const others=pick.map((b,k)=>[b,exact[k]]).filter(([b,x])=>b!==x);
   const gap=others.length?others.reduce((a,[b,x])=>a+dE(b,x),0)/others.length:0;
-  PAL[kw]={cs:pick,ref:exact,title:`${H.name}${harmSel==="mono"?` a ${monoN} colori`:""} di ${c.en} · colori di Wada`,label:"Dai colori di Wada",sub:`scarto medio ΔE ${r0(gap)}`,id:`${tag}-${c.no}-wada`,kind:"w"};
-  PAL[kx]={cs:exact,title:`${H.name}${harmSel==="mono"?` a ${monoN} colori`:""} di ${c.en} · calcolati`,label:"Calcolati esatti",sub:"ruota RYB",id:`${tag}-${c.no}-calc`,kind:"x"};
+  PAL[kw]={cs:pick,ref:exact,title:`${H.name}${harmSel==="mono"?` a ${monoN} colori`:""} di ${name} · colori di Wada`,label:"Dai colori di Wada",sub:`scarto medio ΔE ${r0(gap)}`,id:`${tag}-${cid}-wada`,kind:"w"};
+  PAL[kx]={cs:exact,title:`${H.name}${harmSel==="mono"?` a ${monoN} colori`:""} di ${name} · calcolati`,label:"Calcolati esatti",sub:"ruota RYB",id:`${tag}-${cid}-calc`,kind:"x"};
   const m=wadaMatch(pick),s=r0(c.hsv[1]);
   return `<div class="combos-head"><h3>Armonie <small>sulla ruota dei pittori (RYB)</small></h3></div>
     <div class="harm-chips" role="group" aria-label="Tipo di armonia">${Object.entries(HARM).map(([k,h])=>`<button type="button" data-harm="${k}" aria-pressed="${k===harmSel}">${h.name}<small>${h.sub}</small></button>`).join("")}</div>
     <div class="harm-body">
-      <figure>${wheelSVG(targets,pick)}<figcaption>○ posizione ideale · ● colore di Wada<br>dal centro al bordo: saturazione</figcaption></figure>
+      <figure>${wheelSVG(targets,pick)}
+        <label class="wheel-v" for="wheelv"><span>Luminosità <output>${r0(c.hsv[2])}%</output></span><input type="range" id="wheelv" min="5" max="100" value="${r0(c.hsv[2])}"></label>
+        <figcaption>Clicca sulla ruota per scegliere il colore di partenza: l'angolo è la tinta, la distanza dal centro la saturazione.<br>○ posizione ideale · ● colore di Wada</figcaption></figure>
       <div class="harm-text">
         ${harmSel==="mono"?`<div class="harm-count"><span id="monolab">Colori</span><div class="seg" role="group" aria-labelledby="monolab">${[2,3,4,5,6].map(k=>`<button type="button" data-mono="${k}" aria-pressed="${k===monoN}">${k}</button>`).join("")}</div></div>`:""}
         <p>${H.note}</p>
-        <p>Saturazione e luminosità seguono ${esc(c.en)} (S ${s}%, B ${r0(c.hsv[2])}%), così la palette resta sullo stesso tono${harmSel==="mono"||harmSel==="neutri"?" e varia solo dove la regola lo chiede":""}. Fra i 159 colori del libro scelgo i più vicini per tinta, saturazione e luminosità; ΔE dice quanto si discostano da quelli calcolati.</p>
-        ${s<12&&harmSel!=="mono"&&harmSel!=="neutri"?`<p class="warn">${esc(c.en)} è quasi neutro (saturazione ${s}%): le armonie di tinta danno colori molto spenti. Per questo colore sono più utili Monocromatica e Tono su tono.</p>`:""}
+        ${free?`<p class="hit">Le armonie calcolate partono esattamente dal colore scelto. Quelle di Wada partono dal colore del libro più vicino, ${esc(bb.en)} ${bb.jp} (ΔE ${r1(dE(c,bb))}).</p>`:""}
+        <p>Saturazione e luminosità seguono ${esc(name)} (S ${s}%, B ${r0(c.hsv[2])}%), così la palette resta sullo stesso tono${harmSel==="mono"||harmSel==="neutri"?" e varia solo dove la regola lo chiede":""}. Fra i 159 colori del libro scelgo i più vicini per tinta, saturazione e luminosità; ΔE dice quanto si discostano da quelli calcolati.</p>
+        ${s<12&&harmSel!=="mono"&&harmSel!=="neutri"?`<p class="warn">${esc(name[0].toUpperCase()+name.slice(1))} è quasi neutro (saturazione ${s}%): le armonie di tinta danno colori molto spenti. Per questo colore sono più utili Monocromatica e Tono su tono.</p>`:""}
         ${m?`<p class="hit">${m.full?"Questa palette è anche":"Questi colori stanno tutti anche"} nella <a href="#combinazione-${m.n}">combinazione N° ${pad(m.n)}</a> di Wada.</p>`:""}
       </div>
     </div>
-    <div class="combos">${paletteCard(kw,c.i)}${paletteCard(kx,c.i)}</div>`;
+    <div class="combos">${paletteCard(kw,bb.i)}${paletteCard(kx,c)}</div>`;
 }
 
 renderIndex();route();doNearest($("#pick").value,{jump:false});
