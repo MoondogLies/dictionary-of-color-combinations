@@ -168,6 +168,13 @@ body.lock{overflow:hidden}
 .prules button[aria-checked=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .prules button[aria-checked=true] small{color:inherit;opacity:.75}
 .pnote{margin:0;color:var(--muted);font-size:.86rem;max-width:75ch}
+.psat{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper)}
+.psat-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.psat-row label{font-weight:500}
+.psat output{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.psat input{width:100%;margin:0;accent-color:var(--accent)}
+.psat input:disabled{opacity:.4}
+.prole .satfix{font-size:.78rem;color:var(--accent);font-variant-numeric:tabular-nums}
 .pbar{display:flex;height:48px;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .pbar div{display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:.85rem;font-weight:500;min-width:0;overflow:hidden;transition:flex-basis .25s}
 .pprev-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -255,6 +262,11 @@ body.lock{overflow:hidden}
     </div>
     <div class="prules" id="prules" role="radiogroup" aria-label="Regola di distribuzione"></div>
     <p class="pnote" id="pnote"></p>
+    <div class="psat">
+      <div class="psat-row"><label for="psat">Correggi per saturazione</label><output id="psat-o" for="psat">0%</output></div>
+      <input type="range" id="psat" min="0" max="100" step="5" value="0">
+      <p class="pnote" id="psat-note"></p>
+    </div>
     <div class="pbar" id="pbar"></div>
     <div class="pprev-head">
       <h3>Anteprime <small>aree in scala con le percentuali</small></h3>
@@ -380,7 +392,7 @@ function paletteCard(key,me){
       <span class="acts"><button class="prop-btn" type="button" data-prop="${key}">Proporzioni</button><button class="copy" type="button" data-copy="${key}" title="Copia colori, percentuali e saturazione nel formato scelto">Copia ${FORMATS[fmt][0]}</button></span></div>
     <div class="names">${cs.map((c,k)=>`<a${c.i>=0?` data-i="${c.i}"`:""}><i style="background:${c.hex}"></i>${esc(c.en)} <span>${c.jp}</span>${extra(c,k)}<code>${c.hex}</code></a>`).join("")}</div>
   </article>`}
-function ruleOptions(){return Object.entries(RULES).map(([k,r])=>`<option value="${k}"${k===P.rule?" selected":""}>Proporzioni: ${r.name}</option>`).join("")}
+function ruleOptions(){return Object.entries(RULES).map(([k,r])=>`<option value="${k}"${k===P.rule?" selected":""}>Proporzioni: ${r.name}${P.satK&&k!=="itten"?` + sat. ${Math.round(P.satK*100)}%`:""}</option>`).join("")}
 function fmtOptions(){return Object.entries(FORMATS).map(([k,[l]])=>`<option value="${k}"${k===fmt?" selected":""}>Copia come ${l}</option>`).join("")}
 
 // ---------- scheda ----------
@@ -476,7 +488,7 @@ document.addEventListener("click",e=>{
   if(t.id==="tab-tutte"){focusCombo=null;setTab("tutte");history.replaceState(null,"","#combinazioni");return}
   if(t.id==="rnd"){select(Math.floor(Math.random()*C.length),{scroll:true});return}
   if(t.dataset.val!==undefined){copy(t.dataset.val,t,`${t.dataset.lab} ${t.dataset.val}`);return}
-  if(t.dataset.copy){const k=t.dataset.copy;copy(paletteText(k),t,`${PAL[k].label} · ${FORMATS[fmt][0]} · ${RULES[P.rule].name}`);return}
+  if(t.dataset.copy){const k=t.dataset.copy;copy(paletteText(k),t,`${PAL[k].label} · ${FORMATS[fmt][0]} · ${ruleName()}`);return}
   if(t.dataset.size!==undefined){const v=+t.dataset.size;if(t.closest("#allseg")){allSize=v;focusCombo=null;renderAll()}else{sizeFilter=v;renderDetail()}return}
   if(t.dataset.i!==undefined){select(+t.dataset.i,{scroll:true});if(!t.classList.contains("chip"))window.scrollTo({top:0,behavior:"smooth"})}
 });
@@ -525,6 +537,9 @@ function autoOrder(cs){
 }
 let P={key:"",order:[],rule:"wada",gray:false,opener:null};
 try{const r=localStorage.getItem("wada-rule");if(RULES[r])P.rule=r}catch(e){}
+P.satK=0;try{const k=+localStorage.getItem("wada-satk");if(k>=0&&k<=1)P.satK=k}catch(e){}
+// nome della regola come compare nei testi copiati, con la correzione per saturazione se attiva
+const ruleName=()=>RULES[P.rule].name+(P.satK&&P.rule!=="itten"?` + saturazione ${Math.round(P.satK*100)}%`:"");
 
 function shares(){return sharesFor(P.key,P.rule,P.order)}
 function sharesFor(key,rule,order){
@@ -534,7 +549,16 @@ function sharesFor(key,rule,order){
     const pairs=cs.map((c,k)=>[c,pct[k]]).sort((a,b)=>b[1]-a[1]);
     return{order:pairs.map(p=>p[0]),p:pairs.map(p=>p[1])};
   }
-  return{order,p:RULES[rule].p[order.length]};
+  const base=RULES[rule].p[order.length];
+  if(!P.satK)return{order,p:base,base};
+  // saturazione percepita: chroma Lab, con un minimo perché i grigi non facciano esplodere il rapporto
+  const sat=c=>Math.max(8,chroma(c)),sd=sat(order[0]);
+  const ratio=order.map(c=>sat(c)/sd);
+  let w=base.map((x,k)=>k?x*Math.min(4,Math.max(.1,Math.pow(1/ratio[k],P.satK))):x);
+  // nessun colore supera il dominante: la gerarchia della regola resta
+  w=w.map((x,k)=>k?Math.min(x,w[0]*.95):x);
+  const tot=w.reduce((a,b)=>a+b);
+  return{order,p:round100(w.map(x=>x/tot*100)),base,ratio};
 }
 
 function svgGraphic(cs,p){
@@ -593,7 +617,12 @@ function checks(cs,p){
   return out;
 }
 function renderProp(){
-  const {order,p}=shares(),cs=order,n=cs.length,keys=ROLEKEYS[n],R=RULES[P.rule];
+  const {order,p,base,ratio}=shares(),cs=order,n=cs.length,keys=ROLEKEYS[n],R=RULES[P.rule];
+  const itten=P.rule==="itten",sk=Math.round(P.satK*100);
+  $("#psat").value=sk;$("#psat").disabled=itten;$("#psat-o").textContent=itten?"—":sk+"%";
+  $("#psat-note").textContent=itten
+    ? "Il peso visivo tiene già conto della saturazione: qui la correzione non serve."
+    : "Contrasto di quantità (Itten), come nel cinema: più un colore è saturo rispetto al dominante, meno spazio gli serve. A 0% vale la regola pura; a 100% l'area è inversa alla saturazione. Vale per tutti i colori tranne il dominante, che non viene mai superato.";
   $("#ptitle").innerHTML=`Proporzioni<small>${esc(PAL[P.key].label)} · ${n} colori</small>`;
   $("#prules").innerHTML=Object.entries(RULES).map(([k,r])=>`<button type="button" role="radio" data-rule="${k}" aria-checked="${k===P.rule}">${r.name}<small>${r.sub}</small></button>`).join("");
   $("#pnote").textContent=R.note;
@@ -605,7 +634,8 @@ function renderProp(){
     <div class="sw" style="background:${c.hex}"></div>
     <div class="info"><div class="role">${ROLE[rk]}${P.rule==="wada"?`<small>${WADA[n][k]}</small>`:""}${P.rule==="itten"?`<small>peso ${vweight(c).toFixed(2)}</small>`:""}</div>
       <div class="id">${esc(c.en)} ${c.jp} · ${c.hex} · C${c.cmyk[0]} M${c.cmyk[1]} Y${c.cmyk[2]} K${c.cmyk[3]}${c.cmykCalc?" (calcolato)":""} · saturazione ${r0(c.hsv[1])}% HSB / ${r0(c.hsl[1])}% HSL</div>
-      <div class="use"><b>Grafica</b> ${USE_G[rk]} · <b>Foto</b> ${USE_F[rk]}</div></div>
+      <div class="use"><b>Grafica</b> ${USE_G[rk]} · <b>Foto</b> ${USE_F[rk]}</div>
+    ${ratio&&k?`<div class="satfix">${ratio[k]>=1?`${ratio[k].toLocaleString("it-IT",{maximumFractionDigits:1})} volte più saturo`:`${(1/ratio[k]).toLocaleString("it-IT",{maximumFractionDigits:1})} volte meno saturo`} del dominante: ${base[k]}% → ${p[k]}%</div>`:""}</div>
     <div class="pct">${p[k]}%</div>
     <button class="up" type="button" data-up="${k}" ${k===0||P.rule==="itten"?"disabled":""} aria-label="Sposta ${esc(c.en)} al ruolo superiore" title="${P.rule==="itten"?"Con il peso visivo i ruoli sono calcolati":"Sposta al ruolo superiore"}">↑</button></div>`}).join("");
   $("#pfmt").innerHTML=fmtOptions();
@@ -615,7 +645,7 @@ function paletteItems(key,order){
   const {order:o,p}=sharesFor(key,P.rule,order||autoOrder(PAL[key].cs)),keys=ROLEKEYS[o.length];
   return o.map((c,k)=>({c,pct:p[k],role:ROLE[keys[k]],sh:r0(c.hsv[1]),sl:r0(c.hsl[1])}));
 }
-function paletteText(key,order){const P0=PAL[key];return FORMATS[fmt][1](paletteItems(key,order),P0.id,RULES[P.rule].name,P0.title)}
+function paletteText(key,order){const P0=PAL[key];return FORMATS[fmt][1](paletteItems(key,order),P0.id,ruleName(),P0.title)}
 function setRule(r){if(!RULES[r])return;P.rule=r;try{localStorage.setItem("wada-rule",r)}catch(_){}}
 function openProp(key,opener){
   if(!PAL[key])return;
@@ -632,6 +662,8 @@ $("#pov").addEventListener("click",e=>{
   if(t.dataset.up){const k=+t.dataset.up,o=P.order;[o[k-1],o[k]]=[o[k],o[k-1]];renderProp();
     const b=document.querySelector(`#proles [data-up="${k-1}"]`);(b&&!b.disabled?b:$("#pclose")).focus()}
 });
+$("#psat").addEventListener("input",e=>{P.satK=+e.target.value/100;try{localStorage.setItem("wada-satk",P.satK)}catch(_){}
+  renderProp();document.querySelectorAll("#rulesel,#rulesel2").forEach(s=>{s.innerHTML=ruleOptions()})});
 $("#pgray").addEventListener("change",e=>{P.gray=e.target.checked;$("#pprev").classList.toggle("gray",P.gray)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pov").hidden)closeProp()});
 

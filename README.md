@@ -56,6 +56,18 @@ Il pulsante **Proporzioni** su ogni combinazione calcola quanto usare di ogni co
 
 Le palette monocromatiche da 5 e 6 colori hanno anche le loro proporzioni: Wada 50 / 25 / 13 / 8 / 4 e 46 / 24 / 13 / 8 / 6 / 3, 60-30-10 50 / 20 / 12 / 8 / 6 / 4 a 6 colori, e la sezione aurea con lo stesso rapporto 0,618. I colori in più fanno da supporto; nell'esempio del kimono sono l'obiage (la sciarpa dell'obi) e, a 6 colori, l'haori separato dal kimono.
 
+### Correggi per saturazione
+
+Il cursore **Correggi per saturazione** (da 0% a 100%) applica a Wada, 60-30-10 e sezione aurea il contrasto di quantità di Itten, lo stesso principio che il cinema usa per dosare il colore (ambiente smorzato e ampio, colore pieno in poca area sul soggetto): più un colore è saturo rispetto al dominante, meno spazio gli serve.
+
+- La saturazione è quella percepita (chroma Lab), con un minimo per i grigi.
+- Ogni colore tranne il dominante viene moltiplicato per `(saturazione del dominante / saturazione del colore) ^ intensità`, entro ×0,1 e ×4; poi le percentuali tornano a 100. Nessun colore supera il dominante.
+- A 0% vale la regola pura; a 100% l'area è inversa alla saturazione. Il pannello spiega ogni cambiamento, per esempio "5,3 volte più saturo del dominante: 10% → 3%".
+- Un colore più spento del dominante, invece, guadagna spazio.
+- Con il peso visivo la correzione non serve: tiene già conto della saturazione.
+
+Le percentuali corrette passano anche alla copia (il titolo dice, per esempio, "proporzioni Wada + saturazione 60%") e quindi a "Incolla palette" del Dattilogramma. Il valore del cursore resta per le visite successive.
+
 - **Wada**: nel capitolo *彩色の量と配色* del libro Wada scrive che le aree uguali dei campioni vanno evitate nell'uso reale, con l'esempio del kimono (kimono e haori, poi obi, poi il colletto in quantità minima). La gerarchia è sua; le percentuali sono una nostra traduzione in numeri.
 - **Peso visivo**: il contrasto di quantità di Goethe e Itten. L'area di ogni colore è inversa al suo peso, calcolato da luminosità e saturazione, così nessun colore prevale.
 
